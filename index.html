@@ -62,7 +62,7 @@ footer{display:flex;align-items:center;justify-content:space-between;margin:0 -1
 [hidden]{display:none!important}
 #win{position:absolute;inset:0;display:grid;align-content:end;justify-items:center;gap:12px;text-align:center;padding:0 0 15%;pointer-events:none;animation:in .9s .7s ease-out backwards}
 #win::before{content:'';position:absolute;inset:auto -16px 0;height:88%;background:radial-gradient(closest-side at 50% 52%,color-mix(in srgb,var(--bg) 94%,transparent) 45%,color-mix(in srgb,var(--bg) 60%,transparent) 72%,transparent);animation:in 1.2s var(--wait,0s) ease-out backwards}
-#win>*{position:relative}#win.late{animation:in 1.6s 18.5s ease-out backwards}#win.late button{animation:late 18.5s step-end}@keyframes late{from{visibility:hidden}}
+#win>*{position:relative}#win.late{animation:in 1.6s var(--late) ease-out backwards}#win.late button{animation:late var(--late) step-end}@keyframes late{from{visibility:hidden}}
 @keyframes in{from{opacity:0}}
 .over footer{visibility:hidden}.over header #day,.over header #sound{color:var(--ink)}
 #win button{min-width:112px;border-radius:30px;pointer-events:auto}#win button.main{min-width:164px;min-height:54px;font-size:18px;font-weight:500;background:var(--ink);box-shadow:0 0 34px -8px var(--last,var(--ink))}
@@ -75,15 +75,15 @@ dialog h2{margin:0 4px;font-size:20px;font-weight:500}
 #grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow-y:auto}
 #grid button{position:relative;height:62px;padding:0;color:var(--soft)}#grid b{display:grid;place-items:center;width:40px;height:40px;margin:auto;border:2px solid transparent;border-radius:50%;font-weight:400}
 #grid .won b{background:var(--ink);color:var(--bg);font-weight:500;box-shadow:0 0 16px rgb(255 255 255/.4)}#grid .over{color:var(--ink)}#grid .over b{border-color:#56615a}#grid .half b{border:2px dashed #56615a}#grid small{position:absolute;right:2px;top:2px;font-size:12px;color:var(--soft)}
-#grid [aria-pressed=true]{background:var(--line)}#grid .opus{grid-column:1/-1;height:64px;margin-bottom:8px;border-radius:32px;color:var(--ink);background:linear-gradient(100deg,color-mix(in srgb,var(--c0) 32%,var(--bg)),color-mix(in srgb,var(--c1) 32%,var(--bg)),color-mix(in srgb,var(--c2) 32%,var(--bg)),color-mix(in srgb,var(--c3) 30%,var(--bg)))}#grid .opus b{width:auto;border:0;background:none;box-shadow:none;color:var(--ink);font-size:19px;font-weight:500}#grid .opus.won{box-shadow:0 0 22px rgb(255 255 255/.3)}#grid .opus small{right:20px;top:23px;font-size:14px}
-#dlg{outline:0}#dlg h2{display:flex;justify-content:space-between;align-items:center}#dlg h2 span{display:flex;align-items:center;gap:8px;font-size:17px}#dlg h2 i{width:15px;height:15px;border-radius:50%;background:var(--ink);box-shadow:0 0 12px rgb(255 255 255/.5)}
+#grid [aria-pressed=true]{background:var(--line)}#grid .opus{grid-column:1/-1;height:64px;margin-bottom:8px;border-radius:32px;color:var(--ink);background:linear-gradient(100deg,color-mix(in srgb,var(--c0) 32%,var(--bg)),color-mix(in srgb,var(--c1) 32%,var(--bg)),color-mix(in srgb,var(--c2) 32%,var(--bg)),color-mix(in srgb,var(--c3) 30%,var(--bg)))}#grid .opus b{width:auto;border:0;background:none;box-shadow:none;color:var(--ink);font-size:19px;font-weight:500}#grid .opus.won{background:linear-gradient(100deg,color-mix(in srgb,var(--c0) 82%,var(--bg)),color-mix(in srgb,var(--c1) 82%,var(--bg)),color-mix(in srgb,var(--c2) 82%,var(--bg)),color-mix(in srgb,var(--c3) 82%,var(--bg)))}#grid .opus.won b{color:#151917}#grid .opus small{right:20px;top:23px;font-size:14px}
+#grid h3{grid-column:1/-1;margin:22px 8px 6px;font-size:18px;font-weight:500;color:var(--ink)}#dlg [hidden]{display:none!important}#ask p{margin:14px 8px 4px;font-size:16px;line-height:1.4;color:var(--ink)}#ask #wipe{color:var(--ink);font-weight:500}#dlg{outline:0}#dlg h2{display:flex;justify-content:space-between;align-items:center}#dlg h2 span{display:flex;align-items:center;gap:8px;font-size:17px}#dlg h2 i{width:15px;height:15px;border-radius:50%;background:var(--ink);box-shadow:0 0 12px rgb(255 255 255/.5)}
 #grid [aria-pressed=true]{background:var(--line);font-weight:500}
 </style>
 <div id="stage"><canvas id="cv" tabindex="0" role="application" aria-label="Puzzle board. Left and right arrow keys pick a vine, Enter sends it. Plus and minus zoom."></canvas>
 <button id="fit" hidden>Fit</button>
 <section id="win" hidden><canvas id="strand" aria-hidden="true"></canvas><p id="tally"></p><p id="steps"></p><p id="duel"></p><p id="note" hidden></p><div><button id="next" class="main">Next</button><button id="copy">Share</button><button id="again">Again</button></div></section></div>
 <footer><button id="hint">Hint</button><p id="coach"></p><button id="restart">Restart</button></footer>
-<dialog id="dlg" tabindex="-1" aria-label="Levels"><h2>Levels <span><i></i><b id="rings">0</b></span></h2><div id="grid"></div><div class="row"><button id="how">How to play</button><button id="close">Close</button></div></dialog>
+<dialog id="dlg" tabindex="-1" aria-label="Levels"><h2>Levels <span><i></i><b id="rings">0</b></span></h2><div id="grid"></div><div id="foot" class="row"><button id="how">How to play</button><button id="reset">Reset</button><button id="close">Close</button></div><div id="ask" hidden><p>Clear every level and symphony and start over? Your Daily results stay.</p><div class="row"><button id="wipe">Reset</button><button id="keep">Cancel</button></div></div></dialog>
 <dialog id="tip" aria-label="How to play"><div class="art"></div><p></p><div class="dots"></div><button class="main"></button></dialog>
 </div>
 <script>
@@ -363,13 +363,13 @@ function kept() { // only if every move in it is still legal on this board
 }
 function load(state) {
   if (daily) day = state?.day || today();
-  if (store.level !== OPUS) store.back = store.level; if (opus()) { fetchKit('grand'); fetchKit('bigharp'); fetchKit('hall'); }
+  if (!sym(store.level)) store.back = store.level; (opus() ? score() : SCORES[0]).pal.forEach((c, i) => document.documentElement.style.setProperty('--c' + i, c)); colors(); if (opus()) { fetchKit('grand'); fetchKit('bigharp'); fetchKit('hall'); }
   b = opus() ? buildOpus() : daily ? build('daily' + day, DAILY) : build('level' + store.level, levelConfig(store.level));
   if (state === undefined) state = kept(); store.on = daily ? day : ''; save();
   left = new Set(state?.left || b.cords.map(c => c.id)); runs = state?.runs || [];
   anims = []; verse = null; hushAll(); level(); ember = new Map(); wisps = []; sighs = []; flow = 0; stamp = ''; held = null; view = { z: 1, x: 0, y: 0 }; focus = hinted = -1; done = false;
   $('win').hidden = true; $('hint').disabled = false; $('card').innerHTML = '';
-  $('lv').textContent = store.level === OPUS ? 'Symphony' : 'Level ' + store.level; $('lv').setAttribute('aria-pressed', !daily); $('day').setAttribute('aria-pressed', daily);
+  $('lv').textContent = sym(store.level) ? score().name : 'Level ' + store.level; $('lv').setAttribute('aria-pressed', !daily); $('day').setAttribute('aria-pressed', daily);
   $('coach').textContent = (!daily && COACH[store.level]) || '';
   gone = state?.gone || b.cords.filter(c => !left.has(c.id)).map(c => c.id); $('app').classList.remove('over');
   glow = left.size ? 0 : runs.length <= b.par ? 2.6 : 1; sweep = null; hud(); size();
@@ -700,11 +700,13 @@ function chime(c, n) {
   if (last && now.len > 1) { strike('piano', x.chord[2], .17, .03); strike('harp', x.chord[4], .16, .1); } // the phrase settles
   if (was && n < 3) strike(LEAD[was.c], x.note, n === 1 ? .26 : .14, 0, -pan); // the hand-over: the last player doubles two beats, fading out
 }
-// ===== The Symphony: one giant board in eight movements, a run of color to each. Every vine conducts a full gesture, not a note. =====
-const OPUS = 1000, opus = () => !daily && store.level === OPUS;
-const OPUS_CFG = { w: 22, h: 35, colours: 4, runs: 8, minLen: 9, maxLen: 30, loops: 6, cross: 34, knots: [[4, 4], [3, 3], [2, 3]] }, OPUS_COLS = '1123233100100011000001200201231210220110010100020100';
-function buildOpus() { const q = generate(OPUS_CFG, rngFrom(hash('opusC#2'))); q.cords.forEach((c, i) => c.col = +OPUS_COLS[i]); q.colours = 4; q.par = solve(q.cords, 4, 9000).runs; return q; }
-const HARM = { D: [38, 2, 6, 9], Bm: [35, 11, 2, 6], G: [31, 7, 11, 2], A: [33, 9, 1, 4], Em: [40, 4, 7, 11], Fm: [42, 6, 9, 1], F7: [42, 6, 10, 1, 4], A7: [33, 9, 1, 4, 7], Bb: [34, 10, 2, 5], F: [41, 5, 9, 0], Gm: [43, 7, 10, 2], C: [36, 0, 4, 7] };
+// ===== The symphonies: giant boards in eight movements, a run of color to each. Every vine conducts a full gesture, not a note. =====
+const OPUS = 1000, sym = k => k >= OPUS, opus = () => !daily && sym(store.level), score = () => SCORES[store.level - OPUS] || SCORES[0];
+const OPUS_CFG = { w: 22, h: 35, colours: 4, runs: 8, minLen: 9, maxLen: 30, loops: 6, cross: 34, knots: [[4, 4], [3, 3], [2, 3]] };
+function buildOpus() { const { cfg, seed, cols } = score(), q = generate({ ...OPUS_CFG, ...cfg }, rngFrom(hash(seed))); q.cords.forEach((c, i) => c.col = +cols[i]); q.colours = 4; q.par = solve(q.cords, 4, 9000).runs; return q; }
+const HARM = { D: [38, 2, 6, 9], Bm: [35, 11, 2, 6], G: [31, 7, 11, 2], A: [33, 9, 1, 4], Em: [40, 4, 7, 11], Fm: [42, 6, 9, 1], F7: [42, 6, 10, 1, 4], A7: [33, 9, 1, 4, 7], Bb: [34, 10, 2, 5], F: [41, 5, 9, 0], Gm: [43, 7, 10, 2], C: [36, 0, 4, 7],
+  D7: [38, 2, 6, 9, 0], Am: [33, 9, 0, 4], B7: [35, 11, 3, 6, 9], Cm: [36, 0, 3, 7], E7: [40, 4, 8, 11, 2], C7: [36, 0, 4, 7, 10], Dm: [38, 2, 5, 9], Eb: [39, 3, 7, 10],
+  Cm9: [36, 0, 3, 7, 10, 2], Fm9: [41, 5, 8, 0, 3, 7], Bb13: [34, 10, 2, 5, 8, 7], EbM: [39, 3, 7, 10, 2], AbM: [32, 8, 0, 3, 7], Dh: [38, 2, 5, 8, 0], G7: [31, 7, 11, 2, 5] };
 const tones = (h, lo, hi) => { const o = []; for (let m = lo; m <= hi; m++) if (HARM[h].indexOf(m % 12, 1) > 0) o.push(m); return o; };
 const MOVES = [
   ['dawn', .8, [['D', 69, 74, 76, 78], ['Bm', 78, 81, 78, 74], ['G', 79, 78, 74, 71], ['A', 76, 74, 73, 76]]],
@@ -719,43 +721,134 @@ const MOVES = [
 let struck = 0;
 const run = (k, notes, v, step, t = 0, spread = .5) => notes.forEach((m, j) => strike(k, m, v * (.7 + .5 * j / notes.length), t + j * step, spread * (j / Math.max(1, notes.length - 1) * 2 - 1)));
 const bass = (h, v, t = 0) => { strike('grand', HARM[h][0], v, t); strike('grand', HARM[h][0] + 12, v * .8, t); };
+const pick = (h, lo, hi, n) => { const q = tones(h, lo, hi); return Array.from({ length: Math.min(n, q.length) }, (_, j) => q[Math.round(j * (q.length - 1) / Math.max(1, n - 1))]); }; // n notes spread wide
 const FIGURE = { // x: chord h, note m, lead instrument, first of a chord, last of the run, f how far through
   dawn(x) { if (x.first) { bass(x.h, .3); run('bigharp', tones(x.h, 50, 74).slice(0, 5), .17, .1, .06); } x.sing(x.m, .42); },
   stream(x) { if (x.first) bass(x.h, .32); run('bigharp', tones(x.h, 50, 88).filter((_, j) => !x.busy || j % 2), .15, .05, 0, .7); x.sing(x.m, .42); strike('vibes', near2(x.h, x.m), .2, .02); },
   dance(x) { if (x.first) { bass(x.h, .36); tones(x.h, 60, 74).slice(0, 3).forEach(m => strike('vibes', m, .16)); } const q = tones(x.h, 64, 84); run('marimba', [q[0], q[2], q[1], q[3], q[2]].slice(0, x.busy ? 3 : 5), .26, .085, 0, .3); x.sing(x.m, .42); },
   chorale(x) { bass(x.h, x.first ? .4 : .2); tones(x.h, 50, 72).slice(-4).forEach(m => strike('grand', m, .2)); x.sing(x.m, .44); strike('vibes', x.m - 12, .26); if (x.first) run('bigharp', tones(x.h, 57, 86), .15, .045, .08, .7); },
   storm(x) { bass(x.h, .46); strike('grand', HARM[x.h][0] + 12, .3, .17); const q = tones(x.h, 55, 70); run('marimba', Array.from({ length: x.busy ? 4 : 8 }, (_, j) => q[j % 2 ? 2 : 0]), .22, .05, 0, .2); strike('grand', x.m, .42); strike('grand', x.m - 12, .32); strike('vibes', x.m, .3); run('bigharp', tones(x.h, x.m - 22, x.m).reverse(), .16, .042, .05, -.7); },
-  stars(x) { if (x.first) strike('grand', HARM[x.h][0] + 24, .16); strike('vibes', x.m, .4); strike('vibes', x.m, .2, .22, .4); strike('bigharp', Math.min(92, x.m + 12), .2, .11, -.4); strike('bigharp', Math.min(92, x.m + 12), .1, .33, .5); strike('grand', near2(x.h, x.m), .16, .03); },
+  stars(x) { if (x.first) strike('grand', HARM[x.h][0] + 24, .16); strike('vibes', x.m, .4); strike('vibes', x.m, .2, .22, .4); strike('bigharp', up8(x.m), .2, .11, -.4); strike('bigharp', up8(x.m), .1, .33, .5); strike('grand', near2(x.h, x.m), .16, .03); },
   climb(x) { const v = .65 + .5 * x.f; bass(x.h, .36 * v); strike('grand', x.m, .42 * v); strike('grand', x.m - 12, .32 * v); run('marimba', Array(x.busy ? 2 : 4).fill(x.m - 12), .24 * v, .07); x.sing(x.m, .3 * v); run('bigharp', tones(x.h, 55, 84).slice(0, 5 + 5 * x.f | 0), .17 * v, .045, 0, .7); if (x.last) run('bigharp', tones(x.h, 45, 92), .24, .034, .12, .9); },
   tutti(x) { bass(x.h, .46); tones(x.h, 54, 76).slice(-5).forEach(m => strike('grand', m, .2)); x.sing(x.m, .42); strike('vibes', x.m, .34); strike('vibes', x.m - 12, .3); run('bigharp', tones(x.h, 48, 90).filter((_, j) => !x.busy || j % 2), .17, .038, 0, .9); const q = tones(x.h, 66, 82); run('marimba', Array.from({ length: x.busy ? 3 : 6 }, (_, j) => q[j % q.length]), .22, .07, 0, .3); },
 };
+Object.assign(FIGURE, {
+  // waltz: one low, two light
+  lilt(x) { if (x.first || !x.busy) bass(x.h, x.first ? .34 : .2); if (!x.busy) for (const j of [1, 2]) pick(x.h, 55, 71, 3).forEach(m => strike('grand', m, .12, j * .14)); x.sing(x.m, .42); strike('bigharp', x.m, .2, .01); },
+  box(x) { if (x.first) bass(x.h, .26); strike('bigharp', up8(x.m), .24); strike('vibes', x.m, .32); if (!x.busy) for (const j of [1, 2]) strike('bigharp', pick(x.h, 67, 79, 3)[j], .13, j * .14, j % 2 ? .4 : -.4); },
+  twirl(x) { if (x.first) bass(x.h, .34); const q = pick(x.h, 60, x.m, 4); run('bigharp', x.busy ? q.slice(-2) : [...q, ...q.slice(0, -1).reverse()], .17, .055, .03, .8); x.sing(x.m, .42); },
+  ball(x) { bass(x.h, .44); if (!x.busy) for (const j of [1, 2]) pick(x.h, 55, 76, 4).forEach(m => strike('grand', m, .16, j * .15)); x.sing(x.m, .4); strike('vibes', x.m, .32); strike('grand', x.m - 12, .24); run('bigharp', tones(x.h, 55, 90).filter((_, j) => !x.busy || j % 2), .16, .04, 0, .9); },
+  // carnival: off the beat, wooden, bright
+  montuno(x) { bass(x.h, x.first ? .38 : .2); const q = pick(x.h, 62, 79, 4); (x.busy ? [0, 3] : [0, 3, 4, 6]).forEach((k, j) => { strike('marimba', q[[0, 2, 1, 3][j]], .3, k * .07, j % 2 ? .3 : -.3); }); strike('marimba', x.m, .46); strike('grand', x.m, .3); },
+  steel(x) { if (x.first) bass(x.h, .34); const u = near2(x.h, x.m); for (const j of x.busy ? [0] : [0, 1, 2, 3]) { strike('vibes', j % 2 ? u : x.m, (j ? .16 : .36), j * .075, j % 2 ? -.3 : .3); } strike('marimba', x.m, .34); strike('marimba', u, .22, .037); },
+  strut(x) { bass(x.h, .36); if (!x.busy) { strike('grand', HARM[x.h][0] + 19 - (HARM[x.h].includes((HARM[x.h][0] + 7) % 12, 1) ? 0 : 7), .24, .21); pick(x.h, 60, 74, 3).forEach(m => { strike('marimba', m, .22, .105); strike('marimba', m, .18, .28); }); } x.sing(x.m, .4); strike('marimba', x.m, .3); },
+  blaze(x) { bass(x.h, .46); pick(x.h, 57, 77, 5).forEach(m => { strike('grand', m, .2); if (!x.busy) strike('marimba', m, .16, .11); }); const q = pick(x.h, 67, 88, 5); run('marimba', x.busy ? q.slice(0, 2) : q, .26, .06, .03, .7); x.sing(x.m, .4); strike('vibes', x.m, .34); strike('vibes', near2(x.h, x.m), .24); strike('bigharp', up8(x.m), .16); },
+  // storm: low, minor, driven
+  toll(x) { if (x.first) { bass(x.h, .52); strike('grand', HARM[x.h][0] - (HARM[x.h][0] > 37 ? 12 : 0), .4); } strike('vibes', x.m, .4); strike('vibes', x.m - 12, .3, .01); strike('grand', x.m - 12, .3); pick(x.h, 50, 62, 3).forEach(m => strike('grand', m, .12, .04)); },
+  gallop(x) { bass(x.h, .4); const q = pick(x.h, 50, 65, 3); (x.busy ? [0, 2] : [0, 2, 3, 4, 6, 7]).forEach((k, j) => strike('marimba', q[j % 3 ? 0 : 1], j % 3 ? .2 : .3, k * .055, j % 2 ? .3 : -.3)); if (!x.busy) strike('grand', HARM[x.h][0] + 12, .26, .22); x.sing(x.m, .42); strike('grand', x.m - 12, .26); },
+  wail(x) { bass(x.h, x.first ? .42 : .22); const q = pick(x.h, 57, 74, 3); for (let j = 0; j < (x.busy ? 3 : 8); j++) strike('bigharp', q[j % 3], .12 + .012 * j, j * .05, j % 2 ? .6 : -.6); strike('vibes', x.m, .44); strike('grand', x.m, .3); },
+  lash(x) { bass(x.h, .48); run('bigharp', tones(x.h, x.m - (x.busy ? 10 : 26), x.m).reverse(), .19, .036, 0, -.8); strike('grand', x.m, .44); strike('grand', x.m - 12, .34); strike('vibes', x.m, .26); },
+  squall(x) { bass(x.h, .5); strike('grand', HARM[x.h][0] + 12, .3, .16); pick(x.h, 50, 70, 5).forEach(m => strike('grand', m, .2)); const q = pick(x.h, 55, 74, 4); for (let j = 0; j < (x.busy ? 3 : 7); j++) strike('marimba', q[[0, 2, 1, 3][j % 4]], .2, j * .052, j % 2 ? .4 : -.4); strike('grand', x.m, .42); strike('grand', x.m - 12, .32); strike('vibes', x.m, .36); run('bigharp', tones(x.h, x.m - 20, x.m), .16, .035, .04, .8); },
+  // midnight: slow, wide chords, a lot of air
+  haze(x) { if (x.first) { bass(x.h, .24); pick(x.h, 51, 70, 4).forEach((m, j) => strike('grand', m, .15, .05 + j * .07, j * .15 - .2)); } x.sing(x.m, .34); strike('vibes', x.m, .14, .36, .5); },
+  drift(x) { if (x.first) bass(x.h, .24); if (x.first || !x.busy) run('bigharp', pick(x.h, 51, 75, x.first ? 5 : 3), .13, .13, .06, .6); strike('grand', x.m, .34); strike('grand', x.m, .1, .39, -.5); },
+  rain(x) { if (x.first) { strike('grand', HARM[x.h][0] + 12, .24); pick(x.h, 55, 68, 3).forEach((m, j) => strike('vibes', m, .12, j * .05)); } strike('vibes', x.m, .36); const q = tones(x.h, 79, 92); if (!x.busy) [.13, .3, .52].forEach((t, j) => strike('bigharp', q[(x.m + j * 2) % q.length], .11 - j * .02, t, j * .7 - .7)); },
+  rise(x) { if (x.first) bass(x.h, .22 + .1 * x.f); run('bigharp', pick(x.h, 51, x.m, x.busy ? 3 : 6), .12 + .05 * x.f, .08, 0, .7); x.sing(x.m, .3 + .1 * x.f); strike('grand', x.m - 12, .14 + .1 * x.f); },
+  glow(x) { bass(x.h, x.first ? .3 : .16); if (x.first) pick(x.h, 51, 72, 5).forEach((m, j) => strike('grand', m, .15, j * .045)); x.sing(x.m, .34); strike('vibes', x.m, .3); strike('vibes', x.m - 12, .14); if (!x.busy) run('bigharp', pick(x.h, 60, 89, 6), .12, .075, .05, .9); },
+});
+const up8 = m => m + 12 > 92 ? m : m + 12; // an octave up, where the harp has one
 const near2 = (h, m) => tones(h, m - 12, m - 3).pop() ?? m - 12;
 function movement(c, n) {
-  const at = runs.length - 1, q = runs[at], len = q.len || q.n, i = n - 1, home = gone.length - n + len >= b.cords.length, [style, dyn, cells] = MOVES[home ? 7 : at < 7 ? at : [6, 4, 1, 2, 3][(at - 7) % 5]];
+  const at = runs.length - 1, q = runs[at], len = q.len || q.n, i = n - 1, home = gone.length - n + len >= b.cords.length, [style, dyn, cells] = score().moves[home ? 7 : at < 7 ? at : [6, 4, 1, 2, 3][(at - 7) % 5]];
   const cell = len < 4 ? Math.round(3 * (len === 1 ? 1 : i / (len - 1))) : i * 4 / len | 0, since = len < 4 ? 0 : i - Math.ceil(cell * len / 4), [h, ...line] = cells[cell], last = n >= len, now = performance.now(), busy = now - struck < 210; struck = now;
-  const pan = ((c.body[0] % b.w) / (b.w - 1) - .5) * .6, lead = ['grand', 'bigharp', 'vibes', 'vibes'][c.col], m = home && last ? 86 : line[since % 4];
+  const pan = ((c.body[0] % b.w) / (b.w - 1) - .5) * .6, lead = ['grand', 'bigharp', 'vibes', 'vibes'][c.col], m = home && last ? score().end : line[since % 4];
   if (!since) lift(style === 'stars' ? .6 : .4);
   FIGURE[style]({ h, m, busy, first: !since, last, f: len > 1 ? i / (len - 1) : 1, sing: (m, v) => { strike(lead, m, v * dyn, 0, pan); if (c.col === 2) strike('marimba', m, v * .3, 0, pan); if (c.col === 3) strike('grand', m, v * .5, 0, -pan); } });
 }
 // when the last vine leaves, the orchestra plays the theme through by itself, and the board lights in time with it
-const CODA = [['D', .85, [74, 0], [76, 1.5], [78, 2], [81, 3]], ['Bm', .95, [83, 0], [81, 2], [78, 3]], ['G', 1.08, [79, 0], [83, 1], [86, 2], [83, 3.5]], ['A7', 1.2, [85, 0], [81, 2], [76, 3]], ['Bb', 1.1, [86, 0], [82, 2], [77, 3]], ['C', 1.32, [88, 0], [84, 2], [79, 3]], ['D', 1.45, [90, 0], [88, 1.5], [86, 2], [81, 3]]], BEAT = .56, CODA_LEN = 21;
+// Each score: its board, its four colors, eight movements, and a closing piece of [chord, loudness, ...[note, beat]] bars over its own accompaniment.
+const cad = (chords, B, t, v = 1) => chords.forEach(([h, q, w]) => { bass(h, .42 * w * v, t + q * B); pick(h, 54, 79, 6).forEach(m => strike('grand', m, .17 * w * v, t + q * B)); pick(h, 74, 87, 3).forEach(m => strike('vibes', m, .25 * w * v, t + q * B)); });
+const last = (h, t, v = 1) => { bass(h, .6 * v, t); pick(h, 54, 81, 7).forEach(m => strike('grand', m, .26 * v, t)); pick(h, 74, 87, 3).forEach(m => strike('vibes', m, .38 * v, t)); };
+const SCORES = [
+  { name: 'Sunrise', pal: ['#f5ab45', '#f27c9e', '#4cc7a8', '#dfe3ee'], seed: 'opusC#2', cols: '1123233100100011000001200201231210220110010100020100', moves: MOVES, end: 86, hush: 62, beat: .56, meter: 4, tail: 5.3,
+    tune: [['D', .85, [74, 0], [76, 1.5], [78, 2], [81, 3]], ['Bm', .95, [83, 0], [81, 2], [78, 3]], ['G', 1.08, [79, 0], [83, 1], [86, 2], [83, 3.5]], ['A7', 1.2, [85, 0], [81, 2], [76, 3]], ['Bb', 1.1, [86, 0], [82, 2], [77, 3]], ['C', 1.32, [88, 0], [84, 2], [79, 3]], ['D', 1.45, [90, 0], [88, 1.5], [86, 2], [81, 3]]],
+    back(h, v, t, B, bar) {
+      bass(h, .42 * v, t); bass(h, .3 * v, t + 2 * B); const body = tones(h, 54, 74).slice(-4), up = tones(h, 50, 88), low = tones(h, 60, 80);
+      for (const q of [0, 1.5, 2, 3]) body.forEach(m => strike('grand', m, (q ? .1 : .17) * v, t + q * B));
+      for (let k = 0; k < 16; k++) { const j = k % 14; strike('bigharp', up[(j < 8 ? j : 14 - j) % up.length], (.13 + (k % 4 ? 0 : .05)) * v, t + k * B / 4, .6 * Math.sin(k)); }
+      if (bar > 1) for (let k = 0; k < 8; k++) strike('marimba', low[[0, 2, 1, 2][k % 4] % low.length], (.13 + (k % 2 ? 0 : .05)) * v, t + k * B / 2, -.3);
+      if (bar === 3 || bar === 5) run('bigharp', tones(h, 45, 92), .2, B / 14, t + 3 * B, .9);
+    },
+    sing(m, v, t, bar) { strike('vibes', m, .34 * v, t, .1); strike('grand', m, .34 * v, t); if (bar > 2) strike('grand', m - 12, .26 * v, t); if (bar > 4) strike('bigharp', m, .24 * v, t); },
+    close(t, B) {
+      cad([['D', 0, 1.2], ['D', 1, 1.05], ['D', 1.5, 1.15], ['D', 2, 1.4]], B, t); t += 2 * B; run('bigharp', tones('D', 38, 92), .22, .05, t + .1, .9); for (let k = 0; k < 22; k++) strike('marimba', [62, 66, 69, 74][k % 4], .06 + .008 * k, t + .1 + k * .06, .3 * Math.sin(k));
+      last('D', t + 1.6); strike('bigharp', 90, .26, t + 1.6); strike('vibes', 90, .2, t + 2.1);
+    } },
+  { name: 'Waltz', pal: ['#f3c65f', '#f08bb4', '#6fbdea', '#f3ece0'], cfg: { loops: 14, maxLen: 26, cross: 30, knots: [[3, 3], [3, 3], [3, 3], [4, 4], [2, 3], [2, 3]] }, seed: 'symwaltzA#0', cols: '1223222232222220300221331102112211101003003111210322000', end: 79, hush: 62, beat: .37, meter: 3, tail: 4.6,
+    moves: [
+      ['lilt', .8, [['G', 74, 79, 83, 81], ['Em', 79, 76, 79, 83], ['C', 84, 83, 79, 76], ['D7', 78, 81, 84, 81]]],
+      ['box', .85, [['Em', 83, 88, 86, 83], ['Am', 84, 81, 84, 88], ['D7', 86, 84, 81, 78], ['G', 79, 83, 86, 83]]],
+      ['twirl', .9, [['C', 79, 84, 83, 84], ['G', 83, 79, 78, 79], ['Am', 81, 84, 83, 81], ['D7', 78, 81, 84, 86]]],
+      ['lilt', .9, [['Em', 76, 79, 78, 76], ['B7', 75, 78, 81, 78], ['Em', 79, 83, 81, 79], ['A7', 81, 85, 83, 81]]],
+      ['box', .85, [['C', 84, 88, 86, 84], ['Cm', 84, 87, 86, 84], ['G', 83, 86, 84, 83], ['E7', 80, 83, 86, 83]]],
+      ['twirl', .95, [['Am', 84, 81, 83, 84], ['D7', 81, 78, 81, 84], ['G', 86, 83, 79, 83], ['Em', 83, 79, 78, 79]]],
+      ['climb', .9, [['C', 72, 76, 79, 84], ['D7', 74, 78, 81, 86], ['Em', 76, 79, 83, 88], ['D7', 78, 81, 84, 86]]],
+      ['ball', 1, [['G', 79, 83, 86, 83], ['C', 88, 84, 79, 84], ['D7', 86, 84, 81, 78], ['G', 83, 86, 83, 79]]],
+    ],
+    tune: [['G', .8, [74, 0], [79, 1], [83, 2]], ['G', .85, [86, 0], [83, 2]], ['C', .9, [84, 0], [79, 1], [84, 2]], ['C', .9, [88, 0]], ['D7', .95, [78, 0], [81, 1], [84, 2]], ['D7', 1, [86, 0], [84, 2]], ['G', 1, [83, 0], [79, 2]], ['E7', 1.05, [80, 0], [83, 1], [86, 2]], ['Am', 1.15, [88, 0], [84, 2]], ['Cm', 1.15, [87, 0], [84, 2]], ['G', 1.25, [86, 0], [83, 1], [79, 2]], ['D7', 1.3, [81, 0], [84, 1], [78, 2]]],
+    back(h, v, t, B, bar) { bass(h, .4 * v, t); for (const q of [1, 2]) pick(h, 55, 74, 4).forEach(m => strike('grand', m, .13 * v, t + q * B)); const q = pick(h, 60, 86, 6); if (bar > 1) q.forEach((m, k) => strike('bigharp', m, .13 * v, t + k * B / 2, k * .3 - .7)); if (bar > 7) [1, 1.5, 2, 2.5].forEach((k, j) => strike('marimba', q[j % 2 + 1], .15 * v, t + k * B, .4)); if (bar === 7 || bar === 11) run('bigharp', tones(h, 50, 92), .17, B / 9, t + 1.5 * B, .9); },
+    sing(m, v, t, bar) { strike('grand', m, .34 * v, t); strike('vibes', m, .3 * v, t); if (bar > 3) strike('bigharp', up8(m), .16 * v, t); if (bar > 7) strike('grand', m - 12, .24 * v, t); },
+    close(t, B) { cad([['G', 0, 1.2], ['G', 1, .7], ['G', 2, .7]], B, t); t += 3 * B; run('bigharp', tones('G', 43, 91), .2, .055, t, .9); last('G', t + 1.05); strike('bigharp', 91, .24, t + 1.05); } },
+  { name: 'Carnival', pal: ['#ffb52e', '#ff5d73', '#2fd3b4', '#a48bff'], cfg: { minLen: 6, maxLen: 18, loops: 4, cross: 44, knots: [[2, 2], [2, 3], [3, 2], [2, 2], [2, 3]] }, seed: 'symcarnivalA#2', cols: '01011100133333000011100022201230212100310231021022213013221001', end: 77, hush: 65, beat: .44, meter: 4, tail: 3.6,
+    moves: [
+      ['montuno', .85, [['F', 77, 81, 84, 81], ['Bb', 82, 86, 82, 77], ['C7', 79, 82, 84, 88], ['F', 84, 81, 77, 81]]],
+      ['steel', .9, [['Dm', 77, 81, 86, 81], ['Gm', 82, 79, 82, 86], ['C7', 84, 82, 79, 76], ['F', 77, 81, 84, 86]]],
+      ['strut', .9, [['Bb', 82, 81, 82, 86], ['F', 84, 81, 84, 81], ['Gm', 86, 82, 79, 82], ['C7', 84, 88, 84, 79]]],
+      ['montuno', .9, [['Dm', 81, 77, 81, 86], ['A7', 85, 81, 79, 76], ['Dm', 77, 81, 86, 84], ['C7', 88, 84, 82, 79]]],
+      ['steel', .9, [['Bb', 86, 82, 86, 82], ['Eb', 87, 82, 79, 82], ['F', 84, 81, 77, 81], ['C7', 82, 84, 88, 84]]],
+      ['strut', .95, [['Gm', 79, 82, 86, 82], ['C7', 84, 79, 82, 84], ['Am', 84, 88, 84, 81], ['Dm', 86, 81, 77, 81]]],
+      ['climb', .9, [['Gm', 70, 74, 79, 82], ['Am', 72, 76, 81, 84], ['Bb', 74, 77, 82, 86], ['C7', 76, 79, 84, 88]]],
+      ['blaze', 1, [['F', 81, 84, 89, 84], ['Bb', 86, 82, 86, 89], ['C7', 88, 84, 82, 79], ['F', 81, 84, 81, 77]]],
+    ],
+    tune: [['F', .85, [77, 0], [81, .5], [84, 1.5], [81, 2.5], [84, 3]], ['Dm', .9, [86, 0], [84, 1], [81, 1.5], [77, 2.5]], ['Gm', .95, [79, 0], [82, .5], [86, 1.5], [82, 2.5], [86, 3]], ['C7', 1, [88, 0], [84, 1], [82, 1.5], [79, 2.5]], ['F', 1.1, [81, 0], [84, .5], [89, 1.5], [84, 2.5], [81, 3]], ['Bb', 1.15, [86, 0], [89, 1], [86, 1.5], [82, 2.5]], ['C7', 1.25, [84, 0], [88, .5], [84, 1.5], [82, 2.5], [79, 3]], ['C7', 1.3, [82, 0], [84, .5], [88, 1], [84, 1.5], [88, 2], [91, 2.5]]],
+    back(h, v, t, B, bar) { for (const q of [0, 1.5, 3]) bass(h, (q ? .3 : .4) * v, t + q * B); const q = pick(h, 60, 79, 4); [0, 1, 3, 4, 6, 7].forEach((k, j) => { strike('marimba', q[[0, 2, 1, 3, 2, 1][j]], (.2 + (j % 3 ? 0 : .06)) * v, t + k * B / 2, j % 2 ? .4 : -.4); }); if (bar > 1) for (const k of [1, 2.5, 3.5]) pick(h, 65, 77, 3).forEach(m => strike('vibes', m, .11 * v, t + k * B)); if (bar > 3) for (let k = 0; k < 16; k += k % 4 === 2 ? 2 : 1) strike('marimba', q[k % 4] + 12, .1 * v, t + k * B / 4, .6 * Math.sin(k)); if (bar === 3 || bar === 7) run('bigharp', tones(h, 52, 92), .17, B / 14, t + 3 * B, .9); },
+    sing(m, v, t, bar) { strike('marimba', m, .42 * v, t); strike('vibes', m, .3 * v, t); if (bar > 3) { strike('grand', m, .28 * v, t); strike('grand', m - 12, .22 * v, t); } },
+    close(t, B) { cad([['F', 0, 1.2], ['F', .5, .9], ['Bb', 1.5, 1.1], ['C7', 2.5, 1.2]], B, t); t += 4 * B; run('marimba', pick('F', 65, 89, 8), .26, .05, t - .42, .7); last('F', t); strike('marimba', 89, .4, t); } },
+  { name: 'Storm', pal: ['#f5d24f', '#4f8ff2', '#dbe6f4', '#a56fe6'], cfg: { minLen: 12, maxLen: 44, loops: 1, cross: 64, knots: [[3, 3]] }, seed: 'symstormB#1', cols: '2233132223332323030331003331312020022120', end: 86, hush: 62, beat: .42, meter: 4, tail: 5.4,
+    moves: [
+      ['toll', .95, [['Dm', 74, 77, 81, 77], ['Bb', 77, 74, 82, 81], ['Gm', 79, 82, 79, 74], ['A7', 76, 79, 81, 73]]],
+      ['gallop', .95, [['Dm', 81, 86, 84, 81], ['F', 84, 81, 77, 81], ['Gm', 82, 86, 84, 82], ['A7', 85, 81, 79, 81]]],
+      ['storm', .95, [['Bb', 86, 82, 77, 82], ['C', 84, 79, 76, 79], ['Dm', 81, 77, 74, 77], ['A7', 76, 79, 85, 81]]],
+      ['wail', .95, [['Gm', 79, 86, 82, 79], ['Dm', 77, 86, 81, 77], ['Eb', 79, 87, 82, 79], ['A7', 81, 85, 79, 76]]],
+      ['lash', 1, [['Dm', 86, 81, 86, 81], ['C', 88, 84, 79, 84], ['Bb', 86, 82, 86, 82], ['A7', 85, 88, 85, 81]]],
+      ['stars', .8, [['F', 81, 84, 81, 77], ['Bb', 82, 86, 82, 77], ['Gm', 79, 82, 86, 82], ['A7', 81, 85, 81, 76]]],
+      ['climb', 1, [['Gm', 70, 74, 79, 82], ['A7', 73, 76, 81, 85], ['Bb', 74, 77, 82, 86], ['A7', 76, 81, 85, 88]]],
+      ['squall', 1, [['Dm', 86, 81, 89, 86], ['Bb', 89, 86, 82, 86], ['A7', 88, 85, 81, 85], ['Dm', 86, 89, 81, 86]]],
+    ],
+    tune: [['Dm', .85, [74, 0], [77, 1.5], [81, 2], [77, 3]], ['Dm', .95, [86, 0], [84, 1.5], [81, 2]], ['Bb', 1, [82, 0], [81, 1.5], [77, 2], [74, 3]], ['A7', 1.1, [76, 0], [79, 1.5], [85, 2]], ['Dm', 1.1, [86, 0], [81, 1.5], [86, 2], [89, 3]], ['Gm', 1.2, [91, 0], [86, 1.5], [82, 2], [86, 3]], ['Bb', 1.25, [89, 0], [86, 1.5], [82, 2], [77, 3]], ['A7', 1.35, [81, 0], [85, 1], [88, 2], [85, 3]]],
+    back(h, v, t, B, bar) { for (const q of [0, 1.5, 2, 3.5]) bass(h, (q ? .28 : .46) * v, t + q * B); const q = pick(h, 50, 69, 4); for (let k = 0; k < 16; k++) if (k % 4 !== 1) strike('marimba', q[k % 4 ? (k >> 2) % 4 : 0], (k % 4 ? .14 : .22) * v, t + k * B / 4, k % 2 ? .4 : -.4); if (bar > 1) for (const k of [0, 2, 3]) q.forEach(m => strike('grand', m, .12 * v, t + k * B)); if (bar > 3) run('bigharp', tones(h, 57, 90).reverse(), .13 * v, B / 7, t + 2 * B, -.8); },
+    sing(m, v, t, bar) { strike('grand', m, .38 * v, t); strike('grand', m - 12, .3 * v, t); strike('vibes', m, (bar > 3 ? .32 : .2) * v, t); },
+    close(t, B) { cad([['Dm', 0, 1.4], ['Bb', 1.5, 1.2], ['A7', 3, 1.4]], B, t); t += 5 * B; run('bigharp', tones('D', 38, 90), .18, .07, t, .9); last('D', t + 1.4, .85); strike('bigharp', 90, .22, t + 1.5); strike('vibes', 90, .16, t + 1.9); } }, // it clears: the last chord is major
+  { name: 'Midnight', pal: ['#7f97ff', '#dc9bef', '#52cbc6', '#f4e6bd'], cfg: { minLen: 11, maxLen: 46, loops: 3, cross: 14, knots: [[5, 5], [4, 5]] }, seed: 'symmidnightA#4', cols: '221231211212322201300102203223113111010010', end: 87, hush: 63, beat: .74, meter: 4, tail: 6.4,
+    moves: [
+      ['haze', .85, [['EbM', 79, 82, 86, 82], ['Cm9', 75, 79, 82, 79], ['Fm9', 80, 84, 87, 84], ['Bb13', 82, 86, 80, 77]]],
+      ['drift', .85, [['AbM', 84, 80, 75, 80], ['G7', 83, 79, 77, 74], ['Cm9', 75, 79, 84, 82], ['Fm9', 80, 79, 75, 72]]],
+      ['rain', .85, [['Cm9', 84, 87, 82, 79], ['AbM', 80, 84, 87, 84], ['Dh', 86, 84, 80, 77], ['G7', 79, 83, 86, 83]]],
+      ['haze', .9, [['Fm9', 84, 80, 84, 87], ['Bb13', 86, 82, 80, 82], ['EbM', 79, 87, 86, 82], ['AbM', 84, 80, 79, 75]]],
+      ['drift', .9, [['Dh', 80, 84, 86, 80], ['G7', 83, 86, 79, 77], ['Cm9', 82, 79, 75, 79], ['Cm9', 84, 82, 79, 75]]],
+      ['rain', .9, [['AbM', 87, 84, 80, 84], ['Bb13', 86, 82, 86, 82], ['EbM', 87, 82, 79, 82], ['Cm9', 84, 87, 82, 84]]],
+      ['rise', .95, [['Fm9', 72, 75, 80, 84], ['G7', 74, 77, 79, 83], ['AbM', 75, 80, 84, 87], ['Bb13', 77, 80, 82, 86]]],
+      ['glow', 1, [['EbM', 82, 87, 86, 82], ['AbM', 84, 87, 84, 80], ['Bb13', 82, 86, 80, 77], ['EbM', 79, 82, 86, 87]]],
+    ],
+    tune: [['EbM', .9, [79, 0], [82, 1.5], [86, 2.5]], ['Cm9', .95, [84, 0], [82, 1], [79, 2.5]], ['Fm9', 1.05, [80, 0], [84, 1.5], [87, 2.5]], ['Bb13', 1.1, [86, 0], [82, 1.5], [80, 2.5]], ['AbM', 1, [84, 0], [80, 1.5], [75, 2.5]]],
+    back(h, v, t, B, bar) { bass(h, .28 * v, t); strike('grand', HARM[h][0] + 12, .16 * v, t + 2.5 * B); pick(h, 51, 70, 4).forEach((m, j) => { strike('grand', m, .14 * v, t + .06 + j * .05); if (bar) strike('grand', m, .08 * v, t + 2 * B + j * .03); }); const q = pick(h, 60, 87, 8); for (let k = 0; k < 8; k++) strike('bigharp', q[[0, 2, 4, 6, 7, 5, 3, 1][k] % q.length], .1 * v, t + k * B / 2 + .02, .7 * Math.sin(k)); },
+    sing(m, v, t) { strike('vibes', m, .36 * v, t); strike('grand', m, .24 * v, t); strike('vibes', m, .1 * v, t + .55, .6); },
+    close(t, B) { pick('EbM', 51, 82, 7).forEach((m, j) => strike('grand', m, .2, t + j * .09)); bass('EbM', .32, t); [79, 82, 86].forEach((m, j) => strike('vibes', m, .24, t + .7 + j * .12)); [82, 87, 91].forEach((m, j) => strike('bigharp', m, .15 - .03 * j, t + 1.6 + j * .5, j * .6 - .6)); } },
+];
+const codaLen = () => { const S = score(); return 1.1 + S.tune.length * S.meter * S.beat + S.tail; }, late = () => codaLen() - 2.5;
 function coda() {
-  lift(1.2);
-  perform(() => {
-    let t = 1.1;
-    CODA.forEach(([h, v, ...tune], bar) => {
-      bass(h, .42 * v, t); bass(h, .3 * v, t + 2 * BEAT); const body = tones(h, 54, 74).slice(-4), up = tones(h, 50, 88), low = tones(h, 60, 80);
-      for (const q of [0, 1.5, 2, 3]) body.forEach(m => strike('grand', m, (q ? .1 : .17) * v, t + q * BEAT));
-      for (let k = 0; k < 16; k++) { const j = k % 14; strike('bigharp', up[(j < 8 ? j : 14 - j) % up.length], (.13 + (k % 4 ? 0 : .05)) * v, t + k * BEAT / 4, .6 * Math.sin(k)); }
-      if (bar > 1) for (let k = 0; k < 8; k++) strike('marimba', low[[0, 2, 1, 2][k % 4] % low.length], (.13 + (k % 2 ? 0 : .05)) * v, t + k * BEAT / 2, -.3);
-      for (const [m, q] of tune) { strike('vibes', m, .34 * v, t + q * BEAT, .1); strike('grand', m, .34 * v, t + q * BEAT); if (bar > 2) strike('grand', m - 12, .26 * v, t + q * BEAT); if (bar > 4) strike('bigharp', m, .24 * v, t + q * BEAT); }
-      if (bar === 3 || bar === 5) run('bigharp', tones(h, 45, 92), .2, BEAT / 14, t + 3 * BEAT, .9);
-      t += 4 * BEAT;
-    });
-    for (const [q, v] of [[0, 1.2], [1, 1.05], [1.5, 1.15], [2, 1.4]]) { bass('D', .42 * v, t + q * BEAT); [54, 57, 62, 66, 69, 74, 78].forEach(m => strike('grand', m, .17 * v, t + q * BEAT)); [74, 78, 86].forEach(m => strike('vibes', m, .26 * v, t + q * BEAT)); strike('bigharp', 81, .24 * v, t + q * BEAT); }
-    t += 2 * BEAT; run('bigharp', tones('D', 38, 92), .22, .05, t + .1, .9); for (let k = 0; k < 22; k++) strike('marimba', [62, 66, 69, 74][k % 4], .06 + .008 * k, t + .1 + k * .06, .3 * Math.sin(k));
-    t += 1.6; bass('D', .62, t); [54, 57, 62, 66, 69, 74, 78, 81].forEach(m => strike('grand', m, .27, t)); [74, 81, 86].forEach(m => strike('vibes', m, .4, t)); strike('bigharp', 90, .26, t); strike('vibes', 90, .2, t + .5);
-  });
+  lift(1.2); const S = score(), B = S.beat;
+  perform(() => { let t = 1.1; S.tune.forEach(([h, v, ...line], bar) => { S.back(h, v, t, B, bar); for (const [m, q] of line) S.sing(m, v, t + q * B, bar); t += S.meter * B; }); S.close(t, B); });
 }
 let show = 0, dim = false;
 function rerun() { // each color's vines run again as its phrase is replayed
@@ -769,15 +862,15 @@ function rerun() { // each color's vines run again as its phrase is replayed
   }, 16);
 }
 function lights() { // the vines run again, in the order they left, on the beat
-  clearInterval(show); if (calm) return; const t0 = performance.now(); let k = 0, last = -1;
+  clearInterval(show); if (calm) return; const t0 = performance.now(), mine = board(), full = 2 * score().meter; let k = 0, last = -1;
   show = setInterval(() => {
-    const t = (performance.now() - t0) / 1000 - 1.1, beatNo = Math.floor(t / (BEAT / 2)); if (!done || !opus() || t > CODA_LEN - 3) return clearInterval(show); if (t < 0 || beatNo === last) return; last = beatNo;
-    for (let j = 0; j < (beatNo > 32 ? 3 : beatNo > 16 ? 2 : 1); j++) { const c = b.cords[gone[k++ % gone.length]], dist = track(c).length - c.body.length; wisps.push({ c, t0: performance.now(), ms: 900, dist, life: 1500, f: 1.5, seed: k }); }
-    while (wisps.length > 12) wisps.shift(); if (beatNo % 2 === 0) glow = beatNo % 8 ? 3.1 : 3.8; go();
+    const t = (performance.now() - t0) / 1000 - 1.1, beatNo = Math.floor(t / (score().beat / 2)), part = t / (codaLen() - 6); if (!done || board() !== mine || t > codaLen() - 3) return clearInterval(show); if (t < 0 || beatNo === last) return; last = beatNo;
+    for (let j = 0; j < (part > .65 ? 3 : part > .33 ? 2 : 1); j++) { const c = b.cords[gone[k++ % gone.length]], dist = track(c).length - c.body.length; wisps.push({ c, t0: performance.now(), ms: 900, dist, life: 1500, f: 1.5, seed: k }); }
+    while (wisps.length > 12) wisps.shift(); if (beatNo % 2 === 0) glow = beatNo % full ? 3.1 : 3.8; go();
   }, 30);
 }
 // A blocked vine is not a beat. The song holds where it is: one hushed, damped note from the chord already in the air.
-const hush = () => { if (opus()) return strike('bigharp', 62, .16, 0, 0, .07); const x = { chord: runs.length ? phrase().chord : C.D }; strike('harp', x.chord[3], .2, 0, 0, .07); strike('harp', x.chord[1], .13, .05, 0, .07); };
+const hush = () => { if (opus()) return strike('bigharp', score().hush, .16, 0, 0, .07); const x = { chord: runs.length ? phrase().chord : C.D }; strike('harp', x.chord[3], .2, 0, 0, .07); strike('harp', x.chord[1], .13, .05, 0, .07); };
 const fanfare = () => { if (opus()) return coda(); lift(.5); perform(recap); };
 const pace = n => n > 5 ? .4 : .46;
 function recap() { // the start and the landing of each phrase, in the instrument that played it, over its chord
@@ -817,7 +910,7 @@ function finish() {
   store.ribbon7 ||= {}; if (s === rec[key]) store.ribbon7[daily ? 'd' + day : key] = runs.map(r => [r.c, r.n]); save();
   $('note').hidden = true; $('app').classList.add('over');
   $('next').hidden = daily; $('copy').hidden = !daily; $('hint').disabled = true; $('coach').textContent = '';
-  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('tally').textContent = left_(runs.length - b.par); { const bad = strand(); tieOn($('strand'), 216, tied(), bad); makeCard(bad); } $('steps').textContent = steps(); $('duel').textContent = daily && store.dare?.d === day ? 'They left ' + (store.dare.n - b.par >= MANY ? MANY + '+' : Math.max(0, store.dare.n - b.par) || 'none') : ''; $('win').hidden = false; $('win').classList.toggle('late', opus()); if (opus()) lights(); else rerun(); $('win').style.setProperty('--wait', (opus() ? 18.5 : .9 + Math.min(8, runs.length) * pace(Math.min(8, runs.length)) + .6) + 's'); $('fit').hidden = true; fanfare();
+  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('tally').textContent = left_(runs.length - b.par); { const bad = strand(); tieOn($('strand'), 216, tied(), bad); makeCard(bad); } $('steps').textContent = steps(); $('duel').textContent = daily && store.dare?.d === day ? 'They left ' + (store.dare.n - b.par >= MANY ? MANY + '+' : Math.max(0, store.dare.n - b.par) || 'none') : ''; $('win').hidden = false; $('win').classList.toggle('late', opus()); if (opus()) $('win').style.setProperty('--late', late() + 's'); if (opus()) lights(); else rerun(); $('win').style.setProperty('--wait', (opus() ? late() : .9 + Math.min(8, runs.length) * pace(Math.min(8, runs.length)) + .6) + 's'); $('fit').hidden = true; fanfare();
 }
 // ----- input -----
 function hit(e) {
@@ -866,12 +959,12 @@ $('hint').onclick = () => {
   draw();
 };
 $('restart').onclick = $('again').onclick = () => { delete store.play7?.[board()]; load(daily ? { day } : null); };
-$('next').onclick = () => { store.level = store.level === OPUS ? store.back || 1 : store.level + 1; save(); load(); };
+$('next').onclick = () => { store.level = sym(store.level) && !SCORES[store.level + 1 - OPUS] ? store.back || 1 : store.level + 1; save(); load(); };
 $('day').onclick = () => { daily = !daily; load(); };
 $('lv').onclick = () => {
-  const picks = [].concat(PICKED.level).join(' ').split(' '), here = store.level === OPUS ? store.back || 1 : store.level, n = Math.max(LEVELS, here + 20), goalOf = k => k < 2 ? 1 : +picks[k - 2]?.[0] || goal(k);
-  const cell = (k, name, par) => { const s = store.best7[k], won = store.lit['l' + k], half = store.play7?.['l' + k]; return '<button data-n="' + k + '" class="' + (won ? 'won' : s ? 'over' : half ? 'half' : '') + (k === OPUS ? ' opus' : '') + '" aria-pressed="' + (!daily && k === store.level) + '" aria-label="' + (k === OPUS ? 'Symphony' : 'Level ' + k) + (won ? ', no loose ends' : s ? ', ' + left_(s - par) : half ? ', in progress' : '') + '"><b>' + name + '</b>' + (s && !won ? '<small>' + (Math.max(1, s - par) < MANY ? Math.max(1, s - par) : MANY + '+') + '</small>' : '') + '</button>'; };
-  $('grid').innerHTML = cell(OPUS, 'Symphony', 8) + Array.from({ length: n }, (_, k) => cell(k + 1, k + 1, goalOf(k + 1))).join('');
+  const picks = [].concat(PICKED.level).join(' ').split(' '), here = sym(store.level) ? store.back || 1 : store.level, n = Math.max(LEVELS, here + 20), goalOf = k => k < 2 ? 1 : +picks[k - 2]?.[0] || goal(k);
+  const cell = (k, name, par) => { const s = store.best7[k], won = store.lit['l' + k], half = store.play7?.['l' + k]; return '<button data-n="' + k + '" class="' + (won ? 'won' : s ? 'over' : half ? 'half' : '') + (sym(k) ? ' opus' : '') + '" aria-pressed="' + (!daily && k === store.level) + '" aria-label="' + (sym(k) ? name : 'Level ' + k) + (won ? ', no loose ends' : s ? ', ' + left_(s - par) : half ? ', in progress' : '') + '"' + (sym(k) ? ' style="' + SCORES[k - OPUS].pal.map((c, i) => '--c' + i + ':' + c).join(';') + '"' : '') + '><b>' + name + '</b>' + (s && !won ? '<small>' + (Math.max(1, s - par) < MANY ? Math.max(1, s - par) : MANY + '+') + '</small>' : '') + '</button>'; };
+  $('grid').innerHTML = Array.from({ length: n }, (_, k) => cell(k + 1, k + 1, goalOf(k + 1))).join('') + '<h3>Symphonies</h3>' + SCORES.map((q, i) => cell(OPUS + i, q.name, 8)).join(''); $('ask').hidden = true; $('foot').hidden = false;
   $('rings').textContent = Object.keys(store.lit).filter(k => k[0] === 'l').length; $('dlg').showModal(); $('dlg').focus({ preventScroll: true }); $('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
 };
 $('grid').onclick = e => { const x = e.target.closest('button'); if (!x) return; store.level = +x.dataset.n; daily = false; save(); $('dlg').close(); load(); };
@@ -911,6 +1004,13 @@ function teach(which) {
   show(); box.showModal(); go.focus({ preventScroll: true });
 }
 const lesson = () => { const n = daily ? 9 : store.level; teach([1, 2, 3].filter(k => k <= n && !store.seen?.[k] && !(k === 1 && n > 3 && Object.keys(store.best7).length))); };
+$('reset').onclick = () => { $('foot').hidden = true; $('ask').hidden = false; $('keep').focus(); };
+$('keep').onclick = () => { $('ask').hidden = true; $('foot').hidden = false; };
+$('wipe').onclick = () => {
+  store.best7 = {}; store.seen = {}; store.level = store.back = 1; daily = false;
+  for (const m of [store.lit, store.play7 || {}, store.ribbon7 || {}]) for (const k of Object.keys(m)) if (k[0] !== 'd') delete m[k];
+  $('dlg').close(); save(); load(null);
+};
 $('how').onclick = () => { $('dlg').close(); teach([1, 2, 3]); };
 $('close').onclick = () => $('dlg').close();
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
