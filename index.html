@@ -437,16 +437,24 @@ function line(q, w, col, dy = 0) {
   g.beginPath(); q.forEach(([x, y], i) => i ? g.lineTo(x, y + dy) : g.moveTo(x, y + dy));
   g.lineWidth = w; g.strokeStyle = col; g.lineCap = g.lineJoin = 'round'; g.stroke();
 }
-// A pointed leaf: base at (x, y), tip along angle a.
-function leaf(x, y, a, len, wide, col, rib) {
-  const c = Math.cos(a), n = Math.sin(a), P = (u, v) => [x + c * u - n * v, y + n * u + c * v];
-  g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(...P(len * .12, -wide * 1.25), ...P(len * .62, -wide), ...P(len, 0)); g.bezierCurveTo(...P(len * .62, wide), ...P(len * .12, wide * 1.25), x, y);
+// Each color has its own leaf, so color is never the only cue: teardrop, lilac, willow, and one split by its vein.
+// Base at (x, y), tip along angle a. Shapes are half outlines in units of the cell, mirrored; the tip is always the point.
+const LEAF = [
+  [0, 0, .09, .37, .47, .3, .76, 0],
+  [.03, 0, -.09, .13, -.03, .33, .17, .335, .4, .33, .58, .12, .78, 0],
+  [-.06, 0, .16, .3, .46, .26, .84, 0],
+  [0, 0, .1, .38, .5, .36, .78, 0],
+];
+function leaf(x, y, a, s, k, col) {
+  const c = Math.cos(a) * s, n = Math.sin(a) * s, P = (u, v) => [x + c * u - n * v, y + n * u + c * v], L = LEAF[k], N = L.length;
+  g.beginPath(); g.moveTo(...P(L[0], L[1])); for (let i = 2; i < N; i += 6) g.bezierCurveTo(...P(L[i], L[i + 1]), ...P(L[i + 2], L[i + 3]), ...P(L[i + 4], L[i + 5]));
+  for (let i = N - 2; i > 0; i -= 6) g.bezierCurveTo(...P(L[i - 2], -L[i - 1]), ...P(L[i - 4], -L[i - 3]), ...P(L[i - 6], -L[i - 5]));
   g.fillStyle = col; g.fill();
-  if (rib) { g.beginPath(); g.moveTo(x, y); g.lineTo(...P(len * .74, 0)); g.lineWidth = Math.max(1, geo.s * .035); g.strokeStyle = rib; g.stroke(); }
+  if (k === 3) { g.globalCompositeOperation = 'destination-out'; const al = g.globalAlpha; g.globalAlpha = 1; g.beginPath(); g.moveTo(...P(.02, .045)); g.lineTo(...P(.62, 0)); g.lineTo(...P(.02, -.045)); g.fill(); g.globalAlpha = al; g.globalCompositeOperation = 'source-over'; }
 }
-// One fine line and a leaf. The mark at the tail differs by color, so color is never the only cue.
+// One fine line and a leaf.
 function cord(c, a, dim, lift) {
-  const s = geo.s, q = bend(slice(track(c), a, a + c.body.length - 1)), col = COL[c.col], e = q[q.length - 1], w = Math.max(1.8, s * .13), [tx, ty] = q[0];
+  const s = geo.s, q = bend(slice(track(c), a, a + c.body.length - 1)), col = COL[c.col], e = q[q.length - 1], w = Math.max(1.8, s * .13);
   let b4 = q[0]; for (let i = q.length - 2; i >= 0; i--) if (Math.hypot(e[0] - q[i][0], e[1] - q[i][1]) > s * .12) { b4 = q[i]; break; }
   const dir = Math.atan2(e[1] - b4[1], e[0] - b4[0]), hx = e[0] - Math.cos(dir) * s * .32, hy = e[1] - Math.sin(dir) * s * .32;
   g.globalAlpha = dim ? .16 : 1;
@@ -457,11 +465,7 @@ function cord(c, a, dim, lift) {
   if (lift || c.id === focus || c.id === hinted) { g.globalAlpha = .22; line(q, s * .72, col); g.globalAlpha = 1; }
   line(q, w, col);
   for (const [i, k] of c.loops) if (c.body.length - 1 - k > a && c.body.length - 1 - i < a + c.body.length - 1) { const z = seg(c.body[k], ...heading(k)); gap(z); line(z, w, col); }
-  leaf(hx, hy, dir, s * .76, s * .3, col);
-  g.fillStyle = col; g.strokeStyle = col; g.lineWidth = w * .8; g.beginPath();
-  if (c.col === 1) { g.arc(tx, ty, s * .15, 0, 7); g.fill(); }
-  else if (c.col === 2) { g.arc(tx, ty, s * .15, 0, 7); g.fillStyle = BG; g.fill(); g.stroke(); }
-  else if (c.col === 3) { const t = Math.atan2(q[1][1] - ty, q[1][0] - tx) + 1.5708, x = Math.cos(t) * s * .2, y = Math.sin(t) * s * .2; g.moveTo(tx - x, ty - y); g.lineTo(tx + x, ty + y); g.stroke(); }
+  leaf(hx, hy, dir, s, c.col, col);
   g.globalAlpha = 1;
 }
 const still = document.createElement('canvas'), live = g; let stamp = '';
