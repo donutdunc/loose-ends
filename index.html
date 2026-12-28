@@ -27,8 +27,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #lv,#day{color:var(--soft)}
 #lv[aria-pressed=true],#day[aria-pressed=true]{color:var(--ink);font-weight:500}
 #sound{margin-left:auto;padding:0 0 0 12px;display:flex;align-items:center;gap:8px;color:var(--soft)}
-#card{display:flex;gap:3px;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
-#card i{flex:0 1 0;transition:flex-grow .5s ease-out}
+#card{display:flex;align-items:center;gap:4px;height:14px}#card i{position:relative;flex:1 1 0;height:8px;border-radius:4px;background:var(--line);overflow:hidden;transition:flex-grow .45s ease,height .3s,opacity .4s}#card i::before{content:'';position:absolute;inset:0;border-radius:4px;background:var(--c,transparent);transform-origin:0 50%;transform:scaleX(var(--f,0));transition:transform .35s ease-out}#card i.now{height:12px;border-radius:6px;overflow:visible}#card i.now::before{border-radius:6px;box-shadow:0 0 14px var(--c)}#card i.new{animation:slot .5s ease-out}@keyframes slot{from{flex-grow:.001;opacity:0}}#card i.over{flex-grow:.55;opacity:.7}#card u{flex:0 0 3px;height:14px;border-radius:2px;background:var(--ink);box-shadow:0 0 10px rgb(255 255 255/.55);transition:opacity .4s,box-shadow .4s}#card.off u{opacity:.4;box-shadow:none}#card.lit i{overflow:visible}#card.lit i::before{box-shadow:0 0 12px var(--c)}
 </style>
 <h1>Loose Ends</h1>
 <header><button id="lv" aria-haspopup="dialog">Level 1</button><button id="day" aria-pressed="false">Daily</button>
@@ -55,7 +54,7 @@ dialog::backdrop{background:#0008}
 dialog h2{margin:0 4px;font-size:20px;font-weight:500}
 #grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow-y:auto}
 #grid button{height:54px;padding:0;line-height:1.15}
-#grid small{display:flex;gap:1px;height:4px;width:60%;margin:6px auto 0;border-radius:2px;overflow:hidden}#grid i{flex:1 1 0}
+#grid small{display:flex;gap:1px;height:4px;width:60%;margin:6px auto 0;border-radius:2px;overflow:hidden}#grid i{flex:1 1 0;opacity:.45}#grid .lit i{opacity:1}#grid .lit small{overflow:visible;box-shadow:0 0 9px rgb(255 255 255/.35)}
 #grid [aria-pressed=true]{background:var(--line);font-weight:500}
 </style>
 <div id="stage"><canvas id="cv" tabindex="0" role="application" aria-label="Puzzle board. Left and right arrow keys pick a vine, Enter sends it. Plus and minus zoom."></canvas>
@@ -242,24 +241,26 @@ const KITS = { // the notes in each file, and the seconds between them
   marimba: { slot: 2.4, notes: [43, 45, 47, 50, 55, 57, 59, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 86] },
   harp: { slot: 4.6, notes: [42, 43, 45, 47, 49, 50, 59, 61, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 86] },
   piano: { slot: 4.6, notes: [42, 43, 45, 47, 49, 50, 57, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 86] },
-}, KIT = ['piano', 'harp', 'marimba'];
+  vibes: { slot: 4, notes: [55, 57, 59, 61, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 86] },
+}, KIT = ['piano', 'harp', 'vibes', 'marimba'];
 const grab = async name => { const r = await fetch(name); if (!r.ok) throw Error(name); return new OfflineAudioContext(2, 1, 48000).decodeAudioData(await r.arrayBuffer()); };
 function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+const goal = n => n < 4 ? n : n < 5 ? 4 : n < 7 ? 5 : n < 11 ? 6 : [7, 6, 7, 8, 6, 7, 8, 7][n % 8];
 const INTRO = [ // runs: how many color runs the board is woven from
   { w: 6, h: 9, colours: 1, runs: 1, minLen: 4, maxLen: 6 },
   { w: 8, h: 12, colours: 2, runs: 2, minLen: 4, maxLen: 8, loops: 1 },
-  { w: 10, h: 15, colours: 2, runs: 3, minLen: 5, maxLen: 10, loops: 2 },
+  { w: 10, h: 15, colours: 3, runs: 3, minLen: 5, maxLen: 10, loops: 2 },
   { w: 11, h: 17, colours: 3, runs: 3, minLen: 5, maxLen: 12, loops: 1, cross: 4 },
-  { w: 13, h: 20, colours: 3, runs: 3, minLen: 6, maxLen: 14, loops: 1, cross: 7, knots: [[2, 2]] },
-  { w: 15, h: 23, colours: 3, runs: 4, minLen: 6, maxLen: 14, loops: 2, cross: 10, knots: [[2, 3]] },
-  { w: 16, h: 24, colours: 3, runs: 4, minLen: 6, maxLen: 16, loops: 3, cross: 12, knots: [[3, 2]] },
-  { w: 17, h: 26, colours: 4, runs: 4, minLen: 6, maxLen: 16, loops: 3, cross: 16, knots: [[3, 3]] },
+  { w: 13, h: 20, colours: 3, runs: 3, minLen: 7, maxLen: 16, loops: 1, cross: 7, knots: [[2, 2]] },
+  { w: 15, h: 23, colours: 3, runs: 4, minLen: 7, maxLen: 16, loops: 2, cross: 10, knots: [[2, 3]] },
+  { w: 16, h: 24, colours: 3, runs: 4, minLen: 7, maxLen: 18, loops: 3, cross: 12, knots: [[3, 2]] },
+  { w: 17, h: 26, colours: 4, runs: 4, minLen: 7, maxLen: 18, loops: 3, cross: 16, knots: [[3, 3]] },
 ];
 // After the first few, every board fills the screen. Later ones wind longer and knot tighter.
 function levelConfig(n) {
   if (n <= INTRO.length) return INTRO[n - 1];
   const k = n - INTRO.length - 1, w = 18 + Math.min(2, (k / 10) | 0);
-  return { w, h: Math.round(w * 1.52), colours: k % 5 === 0 || k % 5 === 2 ? 3 : 4, runs: [3, 4, 3, 4, 4][k % 5], minLen: 6 + (k % 3), maxLen: [14, 20, 28][k % 3],
+  return { w, h: Math.round(w * 1.52), colours: k % 5 === 2 ? 3 : 4, runs: goal(n), minLen: 8 + (k % 2), maxLen: [18, 24, 28][k % 3],
     loops: 2 + (k % 4), cross: [16, 12, 20, 14][k % 4], knots: [[[2, 3]], [[3, 3]], [[2, 2], [2, 3]], [[3, 4]]][k % 4] };
 }
 // Color a board by unravelling it: follow each vine to the ones it just freed, and keep one color
@@ -275,7 +276,19 @@ function weave(b, cfg, rnd) {
   const seq = []; for (let q = 0; q < cfg.runs; q++) { let c; if (q < cfg.colours) c = q; else do c = (rnd() * cfg.colours) | 0; while (c === seq[q - 1]); seq.push(c); }
   order.forEach((id, p) => cords[id].col = seq[Math.min(cfg.runs - 1, (p / order.length * cfg.runs) | 0)]);
 }
+// Boards picked by searching: each can be finished in exactly its goal (6 to 8 runs once you are past the start),
+// and which color you take next is a real choice at least four times on the way. Level 2 on, and Dailies from 2026-12-28.
+const DAILY = { w: 18, h: 27, colours: 4, runs: 7, minLen: 8, maxLen: 24, loops: 3, cross: 16, knots: [[3, 3]] }, DAY1 = Date.parse('2026-12-28');
+const PICKED = { level: '28LK0 3CgQaXH0 43LQgIe94 50WY0XfYLO 50gg0629088O 60QPKGG6IA1bW 68cgPYX0Y7F0W 685447rVPK282a 67FntPQBi5wO 8BHMKgK0caeG 6BU_txwkbaA46m0 79cQamt-gbLG4 87TwKVY_6d_W 7A7Qty2moB3A0 7BQ9P4LQHIQI 62ICA996xPC0 76nyIxgoJz_3pum 83e_0_gIkAOGLm 69LVUtvHYXP4A90 76c9fQIaXLeAMYHgG 88q00QL1knEJv70 71LV7SogZk1T5K 72cVLzyC1_NlKuWW 62QpphggX6QL44 7B5fAQLccOfW1X 8Czn4_vP3uhfMe_oW 63GK55tNlrcuGf4 78fAw_-gbIu02Z 89400EftiaReBv0 75MPgMHLfAf2XM48a 756fi9Hw-Gq52JG 6B00UVhUw6BIoo8W 7204HGdtngbyLG 88K1VpQg5V42W 6DgA6IAb5580WKG4 79g6cLGFCzcM0Q 88z5MNNrNv-WAm 760ocHfgQkIdWiK0 78gPLLVrncIOfnmm0 61gHO2AWXbGL4 78iDF3gm8ekovtBc90 893m2N8QYhQOJmm0 64mlAfIPvt-QYEe 76pEhxew_-QLeOCG 8641fcALbKG0aO 738NRdzv4Gp4 78AYW8bTlu9eGLW 6Dg8e50DmtsdfY3G 77V_m0TZhiKL4G 80Aba84LIgaAPI48M0 64_F8gdHLbNDF0 7CQVwbLJOOULV0 8DmvC5K_JQ4G8om0 7D_szG0Wk3PGI0 76O2AebgW29PK0Pe 65Ukge494TmzYY9c0 70dm-g0WmELmvsG 88LL7F7xDkCvzFK 61XgAhhLxpdCa4 7769gge89g5bK40 8A-kghuxn667Dd0 7600H49X55B4Vaee0 71SPbmNDN-La0ZG 66k_-lkMMPQ1em0 7A41AfgAQQA6I5L40 8DXmJBKJP5ibYG 61JN9QcYS2igim00 7CUKQAEC5TbTF0O2W0 87dXeX3LMT2_p 78PbYAg9fWf10gK 74oz_yo2APc5YQo4G 60Npz_xCxwgfIG400 70xPgbK1A1bnmm 83C6b5fF02LaO2hh0 66b0M25XGAGc00K0 781-bMPcZJ55F2m0 8CkrLp3zgkzTjG45 71pp1AARo83O0Hr0 75TN2YBEjd2_0iW 62fQLbbLIPOLLbK20 7AQ-Wn1Y11SPGnku0 89A6rL-ttSOQ0 6Dtw__Vpm_5UN1a0 77VrQdgxwiPb50 87Mc1Xea0AA2Q8 74XO60HJxvw5WY8W 79C4p_fggff-j2u0 661Ammyi-uAeKH40 78LqzNM-Nqr0aB8 84199HHQcKKMbeIXW 6C00glkhzdWv14a40 7AgQPMYOkpKP0sz0Ci 8BrTLpCVVEHbU1 76ptoy4-vv4wIOG 7B9HP4W5LKcgAA0 67uggMPxhvq01030 79nhz-bdcej_FuW0 888MUerRLLNFsafW 62kWFtI9YK0h6_0 74ebfAbgcLYL040 85JTw0Yii-p-50mL 72g_JY9PjQgQf0P00 7B8M5LehKtiBW0W 6D33x_E3X91nHD_HG 77QO2HOGKLP0YH0 8CQW2160yNu0 6AUzbL4AObDTDn4u4 710lkIHz0fYOlCmik 82ew-tD9b5FmP4 756c26aeK1G1K92Ia0 7CdDOXykP_Tn4K 65pp5STTDt7uAAe 72C0-uwkaMAqX0 83FBC1Yhe5UYU7r 64G1LPI9Y0g5A 7D3qMTfr6LH0mmm 8Ccu25Q5vUBkZtYr 7DMOYQl-T980G5I 75QxxjVNPkkkg1W 65WOY2YAM1IMMK 78U_VNQI9y8Zum 8Bewi19N1tUb9aY880 6AY6YWW_vwnH16G 73C4F_hcloqSnnY0 86Q6fa1eOIOWLLW 75pnMpn6ZwKC55S 78Mrlvb9n2BkW 6231LL__ycQGWC30 79H873k_gMLGXP8 801MI8QQgAcI0b0 600ElxA8Fh4rGqzG 76ljdMwRTd4p40 89YhklhtPGqwh 7C0p0py8m3qSp3oK08 75MAcMcWHG2Lb0G 68egfbSNgmA86a 77GqplfgIbrW5i0 87HGEvwgGOGEEoW 693igfCbPoIaSG 79bG2O1b0gWK4HK0 8AK7e8E6_l9JzG 73f8e090LNlY2- 76LeXl_ccLL4000 69TfLTL0FYCj4H5HG 76cH4ec68aLaQG 84xd-PrL7Ga5ee3e 65_JF-_wRKO1GC0 7DTNVBhgtlWY5vK 88KMKNtx2YIKH0 7102A9Mea6OQ0G0 76gRgQYkFEedaIPK0 66LLbPh_gWDIbYIa0 7CG0gAFaHf0a3mC0 86NHoPUw65qYLeG 63IGggGaLKLHML5H0 74LNxw04L5AiYm 84rQcglfX7PGHR0 775KLK5NBiaIYuBt0 76y0mgfzi_aha81G 60OegAf6Y5bLLWK0 75xxkiYwYoICLLHq 87lJyHqQd_NCdf0G 6B30WHJQgy4880 75_yBicbLqV5080 89OHe8AegeWg1HG 77muhL0bAYXnT0 7D0uzZ_88Kg1_aox 65ObQQwF_e4Q4w5L0 7A_xw3pC4K1Y3c0 8DPO08IPKaLKMKX2 62gge0_xwRLeCX0 7ALr0E51A2BBxE0 88pg4LMI2SFmW3uW 7D7G6bj9LqLOKbTG 71QQe2f2MQfXIH0 65bc_kqw00bOPeLO 70ggoCyWmH0K 87aG31GsccLYgC80 619kOW0mrR0SUuC8 79548XbWAQbY4GG0 81lLoW-3I5cMWPG 71klb_sJ-MQOUBkSJ 71FCqXAjq1KFx0 62LMggl-zA989GL0 7588a4X1gK5XK 847hvLz3Fub0W00 6CL2AKbKd0UmCpS 73IbTQkQcXKe20m9HC 8CDIsPPMWu2OG 7CQfMeIe1WHAG 70_BCuA09q_oOX0 60LcgeZOyUxIHHG 7AY30F0Ky3mehI0 8C81DwgghwZcEX_q0 6694HcbfYfQILG 73-yeIHmHrbML4G 85PrtzLL258aW36m 76LQQK1TrqqNN43F 70DjNA_r_JpAIG', daily: '78NzmowvXXv5q0 6DTjH5mTFBrGKEG 77XP0gleb3HN0 84LbMdGQX5LSFi 7B1l02glh1T30q 62H4DC_hfAGf4 8CLAQYYg00P3lS 7Dgk_glVbNZIf0 60_k-tXKIS08m 732BihzAee4L0 872-y2hrXwJTS 730xe3wnrGvW 62pBBZhgeO4J90 89rbFAfK6bCKG 7BYFwMfjWHKG 64PN-qa2keccL 7DgaQKt1IW6ECd 8DLZ-lp_zM24a 78LLqpC-f1010 64kYxqol4090 82PYzllzgfdRJm 7DW82hRjbenHC0 6A8agfdA1Ep3m 7CkyLcPgCQu0I0 8DVYMOgeXJWGnO 72cxLMNzBg2b10 62IQLfhvzQOXW 84ejr4jg9Xxk 7AEMhWCFlZo86a 64T_ZqIeRH9y 728ieknjgeKKG 83tVq7VNvUM650 72OBZhZQE928D0 65fg-TrSzGzA4 887o5fNLIQmG 78lgw__zOkJ1c 6D0nHLrzvSPaGaG 790wLY3r84pjG 832-FwcTsYPq4SW 79LL02PQhUNFW 6C_Q-w-rrnF3YX0 84v5bVYPvKT00 72URLdRuYBwGu0 60RRhgfgPc16n50 7BhH_6BgbCYIK0 89Lggxgz2dYyDW 78t75OPagf7m 6CTT00trLDycQ0 86bhtVN_NJfA02 71LLCZkXS54GK 62QfxhxggcC0 79OcFz_D56WK 89S_9etVcHbI0 762GPMMQLyNJ0 62lye59JJ080 80PMccmowc4MAG 78HyygwagPe6D4 6AN_GEKNw02W 79gvgzEyTh1rq 88hRj7L9NQy 72014YgAhwm7H0 63NgjkzgiauKHb0 81CCnzKxpPXrG 77_HiWge3_FO8 62-pcrbLIMPy0 7ACs2yzwKEvL 86whW01LhwJXtCm 71vkmzkw8-kG 6D8Q8xkiWrXMb0 8CGjki-Rk3CJ 74wwFeaiFCH0 62r_T_qG-WcPG 79MjgfkLPnQEm 80cuLsOx33x0 77A0ShcihZtw5G 6BBa4_xwuu9O418 8BDeQQA5TrK4Jm 7Dp0_-gUzDiYW 60MgLtew48R0 7CJL4vNtbMAW 822bPQMHw71m4 785kV-p3GP7mTC0 68l_g6Ly8ykm 87mwAxgh_Aco6a0 7B38qwgg8NL50 68G50LL-wLb4K6 75uBuycgfY944 82PaLAPwauq 7AC0GW8b8_Be 6210KMbNa0VC0 83RPum9EssBAhq0 72HDpWxgP-XfFY0 60yp3DAyfJ3FK 77g84Rzsj175K 88VZ_8M2LK6223e 70hgTrMK-ud3PpS 648cgBX0-M83m8 80dsLB_jQb_WC 7CzlkTjVy4K4C 6AAAgcRFSA660 71gloBq6Fqa0 8DYWu-_vxqj60 77Li_wksB73D0 66Yb_xLwzO6G0 8BKLG0okfSovu 77zbgO1TJHD9a5 6DlzMvfQe51a0 77cvLP69Mqd-W 87v_Z_yt29POp 71a5V-A7FZr3v0 64bH2bkzzrQe 814pMDc58dO8 71BofhhiL0D450G 66Trcfhk_gAme6H 75o4EsbLZaEGf0 84hk0_QfbTy_G 75HHH3opzkAGo0 6CVVkdwT7nZ4 84Td_VF5Hfv5W 753JAAfKr3BW 6A__ztIecfDK0 71826L_S8EO 8AIvlENLTrfa 7A-Z_ggshMZz3me0 60ctV93fP9cYca 8DZD0PVcf2ga 7DvTFrKpwcaLcG 6D5rgwUkllU91G 75OY2qGkeqs6AW 83wP0-xZBcv49 76k--YDgrUtGW 6AB80BPfjGme 8C_dL44AlzjU3W0 77fMeK7inNTS0 644AAFsyt-LIY0 74E___YwQfQmm0 8BCS_6kAqYG 75gZTUewhAhtr 60jztrbkhTX4JHG 80KLF-okZwtH0 72tkp0AkrRDuxi 6433NUeDA77T0tG 74K3phfL9Ic0N0 87CJ-sghlrwY4 76Q_t0FG-bG 6450ghzs6Y02Y0 8288BlkIYffgK 76JMxVDM8hoe 62VrTtTaA8T_G 79Y546M5innr57G 8CVQhsEuIKny 71_m38GrwZbE8G 6DggFEveLMHG 89C9epA1umwI 711EMLKJZA3D0 60e0gagcbzVd0m 7A1OYhxDtxu0 8803XhC7JPK4 76AgC_zYgMM9940 679lbLPtaqda0 85_FHFI4-o-T5G 78rjJ_HcLbtpm30 69o2TsXmf5fM0 7BOGAgzZYP1MW 8Ck6f6NTj-tf0 73MebQNSM_BIG 67vlLdbsR_HSZ0 81LNzrPbEquTyZW 7B_o1O6KwPVd0G 64QNcPQTKi4f0 70Ew-wZVCHq1tC 87gdbNbbm43H0 7AxF__j_EyebwW 6B6W01trygKaaW0 8CrwgMrMVNDKnW 75_US4KkgYYG 68fNL_x-SsGXO0 78kokyTAJFBW 8D_xig__lgJ460 70fUflpwNymIHG 63hAzkho4wA1W 8D__wfeQewgS50 77v0WYm3cZOb4 6CV_2x_9GSu10 78-t-kUdz5jRK0 8ArwOBHXk344 74KabL_-zKuMG 67fyZQdOIr8Cm 8CaL40Ey_-6i5cfG 77shPbL5kL4hY0 61fbNxhQ3CL9b 71xxVkPoYQ0TsG 89_VL7QPLRhkB0 71celiehAa29G 67y2weAkfCSyXm0 80k4loKQEH1Wj0 74_d864Hf4C30 6AC9_TtM24um 70JLkuXsQGM0P0 83MI06OGp4Fy0e 73Wm50G-8xi8Lr0 66wYLbT_0Ku90 83UKLg81wuMKSW0 7DRf7MO4W4sCm 61bMggxzN2Xa0 7BBtG43_k2uiHF0 80gWLKLQzrCp5a 7BC0CF_KmA0k2G 6CTUgPPJfZqZLm 835nfzNTEfg2aH 7DFbHL4JWfo4L0 69__wdK8KH2s0 7DINEbQq4D0p0 84QnZa38FeJfa 74LM0g1Zh6eOyZXm 6461PQgMapJ5C 86iWCzpAQIicQG 72khG3fn4Vo20 6DDS1_-PM11W 78ggPbVhhTjHWpe 82wgCpa9NJiC 75lz_hosz0kA0 69t_lTvbSVJJBw0 874qeXggw-D6YK0 79THQgeVLHP8p0 61HGWWAtKluQP0 75YQ0EDmeu2j0 8BjJywvbK1U4e 7B0EehDNG0rQ0 6Dky-hHHHGC_Fm 89p4muqM1XmnDFy 75e055V_hcwX4bYG 61FlC_N2GeHyKZ0 78xgWh-zLSfPE0 88hgLbILPNqBZi 76HgbLkykkbaca0 64fRxN-Q1br30 8BQcNVOJKy4 70m3lo-i_kfQb0 6CE5GzV1b5Xb0 71TISC1t-Ro0 8AA6j-gwa1KP0 7CT1KDtVCW208 69fMYW0J-OgOB 89rdQdTXIX2G 78QzNcur46040 64L4G0AixgULrNq 75W-m3tkKJCC 84V_ym4qnrwaVq0 77LDNEcgAXGJ0 6B00yw_jlaoMG 80Cpsfnm81AAC0 7AVrKD1_fMKyL0 6913C_oXfACW 7BLtVxk8MSMvW4 84nLfvrRGPWfeG 79bXwF160bbc1W 61NrwfLrPbKU3 884D5CxOLMQGq 75eywWWy-b6G 62PQxltjRP450 79_qm7z--Mo34G 88k23qQ718cyWm 77trMNAtZ4j5G 63WAXLQbfLw5y0 8Dy3mAMZoG8 74j4Ly2kbyqQ0 67Cp-Lp-egY 7B_FYckkpa44H0 8AeLebNYw6YiW 77F1J_L00ox8u 698mgtjQLQI60 83QfgzKdWlov4 70NxVNVr_NMc2GW 64clbMVPqPa5M0 71C3Bwx_qmf2b0 8C5umqaEK50 734GaZkEHGG1yz0 69gMljKqfPKw4G 81ki2fAniFz80 75cR_UUP13G40 67W0YcMN-gp3W0 7DO9cbLpdC2XfH 807Fgw_lUegvka 72tVz_NaofLLC0 61bfl_-gTkTYG 89LVQyH3aaK9K 76ue8gN-r8p0S 6BEgytax2GXg8 7DSns_UKwA818 8742_3Fwg17K0 73uxOt__MoPMO0 6DcfepJVnma40 858iLu1ryy5a3O 752P0MljK1QK 6BuSy0GB8nqyS 7CzwtrNg13V1Jk 8AF3ljl-LHH 74mEoPRset100 64gRgfbq91tEo 84NbO7cscf1I 79L4LL7G4IgVBkW 68rsb_bBYWW2K 75PTcVl__jObX0 8Chj012YQsMA8 7B89B_T7YaHe 6B1KLLSebyemW 86QfgDzKX1JKa 79LNHUFFcPM90 62KKL23SIQOy5K 7DWXaBnVLaYW 88JLgZqdb20 7882fb_-mFS_W0 60_zzrtfRZ1q 80z-Y_jfAGaKL0 7DrbUkJeufo1 60UM-wst94GW 7DKwtLwy-k1f0 85083_ogkaV4XW0 72Xc_QgPL00I 64tbVt6P40T0 82LfhbujhdgH8W 7CEagcDzWYIQ8 6CCGiF7MQ9M80W 77bPQZdt8lIX 87fg0315-McGMTm 70lB0SGRG8g9K 6A__hh9L9HmF0 88nLfJXYc2MTz 7AL34uCCFUf8 6DgbPRmmkMb0 77LNJm2fLLprT 8D5FebaDy1E0C 7630naFwsDH0 6CHHL3pwvgLA4 89B37rsA5HrHq 76_y5TaHUakoa4 6BeWANZty4x85e0 76JyLbOYC_zDC 8D6f6cg-HeCy 76okU_DtqmoS 6CcMkklggfWKS 83QbKgRr9RWW 7CWg0TTP-NM40 69LwhU_-wiLGa0 76wlg05_r9OQK 87xTarcQ72_m 7264sL1B4Vmy 640fVr__Vgio44 84H5Gll_kFak1 76cgNTarVyM40 6DhNh10eMX2ukm 7D-onL-zufeSC 86fvNwggZKgpAm 7CbbNbVnL0u0 6CBULFb4S4DU0 85gAYNc58GRnL 7C3DmATz_XIG 6B_Ucd3D0oW 79NLV-h__-bHsm0 88cAWuYg8NxrHL0 71_FhZq0Dz0mZW 6DMa1yZYJ2ZNK 8AKJ4hzTnu6K 71sK8rfXK70 61gTt-jIxd8l8 75LGT6Hh7K1G 87QfNlFluDK10G0 79pFzLlA_K4 69MLQP-zYYoeK10 83D95RzwtQY2BA0 74sK40tpIGETKz0 62N_m_FxguG0m 7DkcgTb5faWfhc 855u1Jpqo_v0 79WrMNTUfUTk0 6Bgg8EGJt8vUQ 85Vxy84bMOLO4 77dezL4mm2uuZ 6B71HDtnlAIWG 7DzsmC1TbV0Y0W 8C4jJdQXG08 74wjkgjtnfoCqW 6AMMAPzsGuWo0 8BU_bb_gwSEDm 73FlzQlOfZO0g5W 61dA0plyuYGa 712HbBl-_MBXG 884cdf_mr8Di4W 74NzmCt_lTvOJ0 62bHtpxw8egnC 8BfkksBetN59a 7ASpMGb2AGEi 6DmEL_qjW1G4W 76D_BojZXAZCW0 88lvHMJwWhgx50 78fwDztEDp-3W 608YmBxOrTmIG0 881UXicQ_gWO0 79O70hzFFo57i 62-__LK-Ud5GhKW 7DdvjPH0Omg0 8BLPtCOVKtou0 74-zvJp2w6se0 67_-xldVyP7RIC0 82Hygb3pmv8w0 7B70Fm30C-b9HW 6DrsMQRpmWVnW 74QNrVdQMImG 81oY6KMIU2_0W 7050H1xFggaH0 62HmggAJ98FFmW 868KjVlkfFqp4S0 7DGFpzN-cO930 6541_-YKKNDBm 7Ac4asMSLTD8C 82YV-gWo_81zG 76-_hcfbdF4PI 6ANOgwrJK71S0 863Bw-miSMcLC0m' };
+function picked(seedText, cfg) {
+  const day = seedText.startsWith('daily'), i = day ? Math.round((Date.parse(seedText.slice(5)) - DAY1) / 864e5) : +seedText.slice(5) - 2, code = (PICKED[day ? 'daily' : 'level'] = [].concat(PICKED[day ? 'daily' : 'level']).join(' ').split(' '))[i];
+  if (!code) return; const v = ch => '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'.indexOf(ch), b = generate(cfg, rngFrom(hash(seedText + '#' + v(code[1])))), cols = [...code.slice(2)].flatMap(ch => [v(ch) >> 4, v(ch) >> 2 & 3, v(ch) & 3]);
+  if (Math.ceil(b.cords.length / 3) !== code.length - 2) return;
+  b.cords.forEach((c, k) => c.col = cols[k]); const got = solve(b.cords, cfg.colours, 4000); if (!got || got.runs !== +code[0]) return;
+  b.par = got.runs; b.colours = cfg.colours; return b;
+}
 function build(seedText, cfg) {
+  const ready = picked(seedText, cfg); if (ready) return ready;
   const tries = [];
   for (let t = 0; t < 14; t++) {
     const rnd = rngFrom(hash(seedText + '#' + t)), b = generate(cfg, rnd), n = b.cords.length; if (n < 4) continue;
@@ -285,7 +298,7 @@ function build(seedText, cfg) {
   }
   tries.sort((p, q) => p.score - q.score); const clears = b => { b.cords.forEach(c => c.col = 0); return solve(b.cords, 1, 9); };
   const { b, rnd } = tries.find(t => clears(t.b)); let best = null;
-  for (let q = 0; q < 6; q++) { weave(b, cfg, rnd); const p = solve(b.cords, cfg.colours, 1200); if (p && (!best || p.runs > best.par)) best = { par: p.runs, cols: b.cords.map(c => c.col) }; }
+  for (let q = 0; q < 24 && best?.par !== cfg.runs; q++) { weave(b, cfg, rnd); const p = solve(b.cords, cfg.colours, 1200); if (p && (!best || Math.abs(p.runs - cfg.runs) < Math.abs(best.par - cfg.runs))) best = { par: p.runs, cols: b.cords.map(c => c.col) }; }
   b.cords.forEach((c, i) => c.col = best.cols[i]);
   b.par = best.par; b.colours = cfg.colours; return b;
 }
@@ -299,12 +312,12 @@ const tint = v => { probe.style.color = 'var(' + v + ')'; return getComputedStyl
 const colors = () => { COL = [0, 1, 2, 3].map(i => tint('--c' + i)); INK = tint('--ink'); BG = tint('--bg'); SOFT = tint('--soft'); FAINT = tint('--line'); };
 colors();
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, LEVELS = 100;
-const store = { level: 1, best6: {}, daily6: {}, off: false };
+const store = { lit: {}, level: 1, best7: {}, daily7: {}, off: false };
 try { Object.assign(store, JSON.parse(localStorage.getItem('looseends') || '{}')); } catch (e) {}
 if (store.mute || store.snd === 2 || store.kit === 3) store.off = true; delete store.mute; delete store.snd; delete store.kit;
 const save = () => { try { localStorage.setItem('looseends', JSON.stringify(store)); } catch (e) {} };
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const COACH = { 1: 'Tap a vine with a clear way out.', 2: 'Try staying on one color.', 3: 'Hold a vine to see its path.', 6: 'Pinch to zoom.' };
+const COACH = { 1: 'Tap a glowing leaf.', 2: 'Stay on a color as long as you can.', 3: 'Finish before the line.', 5: 'Hold a vine to see its path.', 7: 'Pinch to zoom.' };
 let b, left, runs, daily = false, day = today(), anims = [], wisps = [], sighs = [], flow = 0, flowed = 0, view = { z: 1, x: 0, y: 0 }, held = null, focus = -1, hinted = -1, geo, done, raf = 0;
 
 const curCol = () => runs.length ? runs[runs.length - 1].c : -1;
@@ -312,35 +325,40 @@ const curCol = () => runs.length ? runs[runs.length - 1].c : -1;
 // Half-played boards are kept, one per level and today's daily, until they are finished or restarted.
 const board = () => daily ? 'd' + day : 'l' + store.level;
 function keep() {
-  const m = store.play ||= {}, k = board(); delete m[k];
+  const m = store.play7 ||= {}, k = board(); delete m[k];
   if (gone.length && left.size) m[k] = { gone, runs, n: b.cords.length };
   const all = Object.keys(m); for (const q of all) if (q[0] === 'd' && q !== 'd' + today()) delete m[q];
   if (all.length > 40) delete m[all[0]]; save();
 }
 function kept() { // only if every move in it is still legal on this board
-  const m = store.play?.[board()]; if (!m || m.n !== b.cords.length || !Array.isArray(m.gone) || !Array.isArray(m.runs)) return;
+  const m = store.play7?.[board()]; if (!m || m.n !== b.cords.length || !Array.isArray(m.gone) || !Array.isArray(m.runs)) return;
   const rest = new Set(b.cords.map(c => c.id));
   for (const id of m.gone) { if (!rest.has(id) || b.cords[id].deps.some(k => rest.has(k))) return; rest.delete(id); }
   if (rest.size && m.runs.reduce((a, q) => a + q.n, 0) === m.gone.length) return { left: [...rest], gone: [...m.gone], runs: m.runs.map(q => ({ ...q })) };
 }
 function load(state) {
   if (daily) day = state?.day || today();
-  b = daily ? build('daily' + day, { w: 18, h: 27, colours: 4, runs: 4, minLen: 7, maxLen: 20, loops: 3, cross: 16, knots: [[3, 3]] }) : build('level' + store.level, levelConfig(store.level));
+  b = daily ? build('daily' + day, DAILY) : build('level' + store.level, levelConfig(store.level));
   if (state === undefined) state = kept(); store.on = daily ? day : ''; save();
   left = new Set(state?.left || b.cords.map(c => c.id)); runs = state?.runs || [];
-  anims = []; wisps = []; sighs = []; flow = 0; stamp = ''; held = null; view = { z: 1, x: 0, y: 0 }; focus = hinted = -1; done = false;
-  $('win').hidden = true; $('hint').disabled = false;
+  anims = []; verse = null; heard = 74; ember = new Map(); wisps = []; sighs = []; flow = 0; stamp = ''; held = null; view = { z: 1, x: 0, y: 0 }; focus = hinted = -1; done = false;
+  $('win').hidden = true; $('hint').disabled = false; $('card').textContent = '';
   $('lv').textContent = 'Level ' + store.level; $('lv').setAttribute('aria-pressed', !daily); $('day').setAttribute('aria-pressed', daily);
   $('coach').textContent = (!daily && COACH[store.level]) || '';
   gone = state?.gone || b.cords.filter(c => !left.has(c.id)).map(c => c.id); $('app').classList.remove('over');
-  glow = left.size ? 0 : 1; sweep = null; hud(); size();
+  glow = left.size ? 0 : runs.length <= b.par ? 2.6 : 1; sweep = null; hud(); size();
   if (!left.size) finish();
 }
-// The ribbon fills as vines leave. Staying on a color makes one long band.
-function hud() {
-  const box = $('card'), n = b.cords.length;
-  while (box.children.length > runs.length) box.lastChild.remove();
-  runs.forEach((r, i) => { const e = box.children[i] || box.appendChild(document.createElement('i')); e.style.background = 'var(--c' + r.c + ')'; e.offsetWidth; e.style.flexGrow = r.n / n; });
+function hud() { // slots = runs played + the fewest that could still finish it. Pull wrong and a new slot slides in past the marker
+  const box = $('card'), cur = curCol(), rest = new Set(left); let more = 0, go = cur >= 0;
+  while (go) { go = false; for (const i of [...rest]) if (b.cords[i].col === cur && !b.cords[i].deps.some(k => rest.has(k))) { rest.delete(i); more++; go = true; } }
+  const need = rest.size ? solve(b.cords, b.colours, 4000, rest).runs : 0, total = runs.length + need, show = Math.min(total, b.par + 3), skip = Math.max(0, runs.length - show);
+  let mark = box.querySelector('u'); if (!mark) { mark = document.createElement('u'); box.append(mark); }
+  let slots = [...box.querySelectorAll('i')]; const had = slots.length; while (slots.length > show) slots.pop().remove(); while (slots.length < show) { const e = document.createElement('i'); box.append(e); slots.push(e); }
+  slots.forEach((e, i) => { const at = i >= b.par ? i + skip : i, q = runs[at], now = q && at === runs.length - 1; e.className = (now && left.size ? 'now ' : '') + (i >= b.par ? 'over ' : '') + (had && i >= had ? 'new' : ''); e.style.setProperty('--c', q ? 'var(--c' + q.c + ')' : 'transparent'); e.style.setProperty('--f', q ? q.n / Math.max(q.n, now ? q.n + more : q.len || q.n) : 0); });
+  const after = slots[b.par - 1]; if (after && after.nextSibling !== mark) after.after(mark);
+  box.classList.toggle('off', total > b.par); box.classList.toggle('lit', !left.size && total <= b.par);
+  box.setAttribute('aria-label', runs.length + ' color runs so far. Best finish from here ' + total + ', best possible ' + b.par);
 }
 // ----- geometry and drawing -----
 function size() {
@@ -419,7 +437,7 @@ function regrow() { // redo the maps from the order the vines left in
 }
 let since = null;
 function settle(now) { // once the board is clear, a little color comes up and the light passes over once
-  const want = left.size ? 0 : 1; glow += (want - glow) * .018; if (Math.abs(want - glow) < .004) glow = want;
+  const want = left.size ? 0 : runs.length <= b.par ? 2.6 : 1; glow += (want - glow) * .018; if (Math.abs(want - glow) < .004) glow = want;
   if (!done || calm) { since = null; sweep = null; if (calm) glow = want; } else { since ??= now; const t = Math.min(1, (now - since) / 7000); sweep = 1.57 * (1 - Math.cos(t * Math.PI * 2)) / 2; }
   paint(); return glow !== want || (done && !calm && now - since < 7000);
 }
@@ -490,6 +508,18 @@ function light(now) {
   }
   g.restore(); lean += (Date.now() - began - lean) * .05;
 }
+// A quiet glow under every leaf that is free to go, so the question is which to pull and never whether you can.
+let ember = new Map();
+function embers(now) {
+  if (done || held?.show) return false; let fresh = false; const s = geo.s, moving = new Set(anims.filter(a => !a.bump).map(a => a.c.id));
+  for (const id of ember.keys()) if (!left.has(id)) ember.delete(id);
+  for (const id of left) {
+    const c = b.cords[id]; if (moving.has(id) || c.deps.some(k => left.has(k))) continue;
+    if (!ember.has(id)) ember.set(id, now); const t = calm ? 1 : Math.min(1, (now - ember.get(id)) / 700); if (t < 1) fresh = true;
+    const [x, y] = pt(c.body[0]), X = x + DX[c.dir] * s * .1, Y = y + DY[c.dir] * s * .1; g.save(); halo(X, Y, s * (1.25 + .5 * Math.sin(Math.PI * t)), COL[c.col], t * (.62 + .3 * Math.sin(Math.PI * t))); g.restore();
+  }
+  return fresh;
+}
 // Each color has its own leaf, so color is never the only cue: teardrop, lilac, willow, and one split by its vein.
 // Base at (x, y), tip along angle a. Shapes are half outlines in units of the cell, mirrored; the tip is always the point.
 const LEAF = [
@@ -531,6 +561,7 @@ function paintStill(moving) {
 }
 function draw() {
   const { s, dpr, W, H } = geo; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (embers(performance.now())) go();
   if (wisps.length || sighs.length || anims.length) light(performance.now());
   if (!done || anims.length) {
     const moving = new Set(anims.map(a => a.c.id)), now = [store.level, daily, geo.x, geo.y, s, INK, cv.width, cv.height, focus, hinted, held?.show ? held.c.id : -1, [...moving].join('.'), [...left].filter(i => !moving.has(i)).join('.')].join('|');
@@ -568,58 +599,65 @@ KIT.forEach(fetchKit);
 function strike(k, note, v, when = 0, pan = 0, stop = 0) { // stop: seconds until a hand damps it
   if (store.off) return;
   try {
-    if (!ac) { ac = new AudioContext({ latencyHint: 'interactive' }); out = ac.createGain(); out.gain.value = 1.2; out.connect(ac.destination); }
+    if (!ac) { ac = new AudioContext({ latencyHint: 'interactive' }); out = ac.createGain(); out.gain.value = 1; out.connect(ac.destination); }
     if (ac.state !== 'running') ac.resume();
     const { slot, notes } = KITS[k], buf = bank[k]; if (!buf) { fetchKit(k); const o = KIT.find(q => bank[q]); return o && strike(o, note, v, when, pan, stop); }
     const x = buf.getChannelData(0), i = notes.reduce((a, n, j) => Math.abs(n - note) < Math.abs(notes[a] - note) ? j : a, 0), at = (KITS[k].at ||= {})[i] ??= (() => { let p = Math.round((i * slot + .05) * buf.sampleRate); const end = p + buf.sampleRate * .2; while (p < end && Math.abs(x[p]) < .004) p++; return p / buf.sampleRate - .001; })();
     const t = ac.currentTime + when, src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(); src.buffer = buf; src.playbackRate.value = 2 ** ((note - notes[i]) / 12); p.pan.value = pan;
     g.gain.setValueAtTime(v, t); if (stop) g.gain.setTargetAtTime(0, t + stop, .05);
-    src.connect(g); g.connect(p); p.connect(out); src.start(t, at, slot - .25); ringing.push(g); if (ringing.length > 14) damp(ringing.shift(), .15);
+    src.connect(g); g.connect(p); p.connect(out); src.start(t, at, slot - .25); ringing.push(g); if (ringing.length > 18) damp(ringing.shift(), .15);
   } catch (e) {}
 }
 const damp = (g, tau) => g.gain.setTargetAtTime(0, ac.currentTime, tau), lift = tau => { while (ringing.length) damp(ringing.shift(), tau); };
-// One song per level. Every vine is the next beat, whatever its color; the color only decides which instrument plays it.
-// So changing color hands the song over, and never stops it. The last four vines always bring it home.
-const C = { D: [50, 62, 66, 69, 74, 78, 81], Bm: [47, 59, 62, 66, 71, 74, 78], G: [43, 59, 62, 67, 71, 74, 79], A: [45, 61, 64, 69, 73, 76, 81], Fm: [42, 61, 66, 69, 73, 78, 81], Ac: [49, 61, 64, 69, 73, 76, 81] };
-const updown = (n, top) => { n %= top * 2; return n > top ? top * 2 - n : n; };
-const PIANO = [ // a tune of eight bars, four notes each, and the chord under each bar
-  { bars: ['D', 'Bm', 'G', 'A', 'D', 'G', 'A', 'D'], tune: [78, 76, 74, 69, 71, 74, 78, 76, 74, 71, 67, 71, 73, 76, 81, 76, 78, 81, 78, 74, 79, 78, 74, 71, 76, 73, 69, 73, 74, 69, 66, 62] },
-  { bars: ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'A', 'D'], tune: [71, 74, 78, 81, 79, 78, 74, 71, 69, 74, 78, 76, 76, 73, 69, 73, 74, 78, 83, 81, 79, 83, 79, 74, 76, 81, 79, 76, 78, 76, 74, 69] },
-  { bars: ['D', 'Ac', 'Bm', 'Fm', 'G', 'D', 'G', 'A'], tune: [81, 78, 74, 78, 76, 73, 69, 73, 74, 78, 71, 74, 73, 69, 66, 69, 71, 74, 79, 78, 78, 74, 69, 74, 71, 74, 79, 76, 76, 73, 74, 76] },
+// The puzzle is the song. Each run of a color is one phrase over one chord, so changing color is the chord change.
+// A phrase is cut to exactly as many notes as there are vines to pull, and settles on its last one.
+// The progression has as many chords as the best possible game has runs, so a perfect game plays the theme as written.
+// Go over and it circles, unresolved, until the last run brings it home. Leave a color early and its phrase is left hanging.
+const C = { D: [50, 62, 66, 69, 74, 78, 81], Bm: [47, 59, 62, 66, 71, 74, 78], G: [43, 59, 62, 67, 71, 74, 79], A: [45, 61, 64, 69, 73, 76, 81], Fm: [42, 61, 66, 69, 73, 78, 81], Ac: [49, 61, 64, 69, 73, 76, 81], Em: [52, 59, 64, 67, 71, 76, 79] };
+const ROOT = { D: 62, Bm: 59, G: 67, A: 57, Fm: 66, Ac: 57, Em: 64 }, MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const ROADS = { // four journeys home, in every length a board can have
+  1: ['D'], 2: ['A D'], 3: ['G A D', 'Em A D'], 4: ['D G A D', 'Bm G A D'], 5: ['D Bm G A D', 'Bm G D A D', 'D Em G A D', 'G D Em A D'],
+  6: ['D Ac Bm G A D', 'Bm G D Em A D', 'D Bm Em G A D', 'G D Bm Em A D'], 7: ['D Ac Bm Fm G A D', 'Bm G D A Em A D', 'D Bm Em G Bm A D', 'G D Em Bm G A D'], 8: ['D Ac Bm Fm G Em A D', 'Bm G D A Bm G A D', 'D Bm Em G Bm G A D', 'G D Em Bm G Em A D'],
+}, CIRCLE = ['Bm', 'G', 'Em', 'A'];
+const THEMES = [ // the shape of the tune, in steps of the scale above each chord's root
+  [7, 6, 4, 2, 4, 5, 7, 9], [0, 2, 4, 7, 9, 7, 4, 2], [4, 7, 6, 9, 7, 4, 5, 2], [9, 7, 6, 4, 6, 7, 4, 2], [0, 4, 2, 7, 4, 9, 7, 4], [2, 4, 7, 4, 9, 7, 4, 0], [7, 4, 9, 7, 6, 4, 2, 4], [9, 7, 4, 2, 4, 7, 4, 0], [0, 4, 7, 9, 7, 6, 4, 2],
 ];
-const ROLLS = [ // the chords, and the order the strings are plucked in: rolling, falling, rocking
-  { bars: ['D', 'Bm', 'G', 'A'], roll: [1, 2, 3, 4, 5, 6, 5, 4, 3, 2] },
-  { bars: ['Bm', 'Fm', 'G', 'D'], roll: [6, 5, 4, 3, 2, 4] },
-  { bars: ['D', 'Ac', 'Bm', 'G'], roll: [1, 3, 5, 4, 6, 3] },
-];
-const GROVE = [[47, 59, 66, 71, 74, 78], [43, 59, 62, 67, 74, 79], [50, 57, 66, 69, 74, 78], [45, 57, 64, 69, 73, 76]];
-const SONG = [78, 76, 74, 71, 74, 71, 79, 78, 78, 74, 69, 74, 76, 73, 76, 81, 83, 81, 78, 74, 79, 78, 74, 71, 74, 78, 81, 78, 76, 73, 76, 73];
-const beats = (bars, tune) => tune.map((note, i) => ({ chord: bars[i / 4 | 0], note, bar: i % 4 === 0 }));
-const rolled = t => t.bars.flatMap(k => t.roll.map((q, i) => ({ chord: C[k], note: C[k][q], bar: !i })));
-const grove = f => beats([0, 1, 2, 3, 0, 1, 2, 3].map(i => GROVE[i]), Array.from({ length: 32 }, (_, i) => f(GROVE[(i >> 2) % 4], i)));
-const tunes = PIANO.map(t => beats(t.bars.map(k => C[k]), t.tune)), rolls = ROLLS.map(rolled);
-const SONGS = [tunes[0], rolls[0], grove((c, i) => SONG[i]), tunes[1], rolls[2], grove((c, i) => c[(i >> 2) % 2 ? [5, 3, 4, 2][i % 4] : [1, 3, 2, 4][i % 4]]), tunes[2], rolls[1], grove((c, i) => c[[2, 4, 3, 5, 5, 3, 4, 2][i % 8]])];
-const HOME = [76, 73, 76, 74].map((note, i) => ({ chord: C[i < 3 ? 'A' : 'D'], note, bar: i === 0 || i === 3 }));
-const beat = i => { const n = b.cords.length, song = SONGS[(daily ? Math.round(Date.parse(day) / 864e5) : store.level - 1) % 9]; return i >= n - 4 ? HOME[i - n + 4] : song[i % song.length]; };
-// how each instrument plays a beat: the note, something of its own beneath it, and the low note when the chord turns
+const above = (root, k) => { const d = (root - 62 + 120) % 12, i = MAJOR.indexOf(d) + k; return root - d + 12 * Math.floor(i / 7) + MAJOR[(i % 7 + 7) % 7]; };
+const reach = col => { const L = new Set(left); let n = 0, go = true; while (go) { go = false; for (const i of [...L]) if (b.cords[i].col === col && !b.cords[i].deps.some(k => L.has(k))) { L.delete(i); n++; go = true; } } return n; };
+let verse = null, heard = 74;
+function phrase() { // the phrase for the run being played now
+  const at = runs.length - 1, q = runs[at], id = gone.length - q.n + '/' + at + '/' + board(); if (verse?.id === id) return verse;
+  const day0 = daily ? Math.round(Date.parse(day) / 864e5) : store.level - 1, len = q.len || q.n, roads = ROADS[Math.min(8, b.par)], road = roads[(day0 + (day0 / 9 | 0)) % roads.length].split(' ');
+  const home = gone.length - q.n + len >= b.cords.length, name = home ? 'D' : at < road.length - 1 ? road[at] : CIRCLE[(at - road.length + 1) % 4], chord = C[name], shape = THEMES[day0 % 9];
+  let notes = Array.from({ length: len }, (_, i) => above(ROOT[name], shape[i % 8]));
+  const lift8 = [-12, 0, 12].filter(o => notes.every(m => m + o >= 57 && m + o <= 86)).sort((x, y) => Math.abs(notes[0] + x - heard) - Math.abs(notes[0] + y - heard))[0] || 0; notes = notes.map(m => m + lift8);
+  const from = notes[len - 2] ?? heard, ends = home ? [62, 74] : chord.slice(1).filter(m => m > 60 && m < 80 && m !== from); // settle on a note of the chord, close by
+  if (len > 1 || home) notes[len - 1] = ends.sort((x, y) => Math.abs(x - from) - Math.abs(y - from))[0];
+  return verse = { id, notes, chord, home, len };
+}
 const near = (x, m, gap) => [...x.chord, ...x.chord.map(q => q - 12)].filter(q => q <= m - gap && q >= 57).sort((y, z) => z - y)[0] || x.chord[1];
 const PLAY = [
   (x, v, pan) => { if (x.bar) strike('piano', x.chord[0], .36); strike('piano', x.note, v, 0, pan * .5); },
   (x, v, pan) => { if (x.bar) strike('harp', x.chord[0], .46); strike('harp', near(x, x.note, 3), v * .5, 0, -pan); strike('harp', x.note, v, .045, pan); },
-  (x, v, pan) => { if (x.bar) strike('marimba', x.chord[0] < 43 ? x.chord[0] + 12 : x.chord[0], .5); strike('marimba', near(x, x.note, 7), v * .55, 0, -pan); strike('marimba', x.note, v, 0, pan); },
-  (x, v, pan) => { if (x.bar) strike('marimba', x.chord[0] < 43 ? x.chord[0] + 12 : x.chord[0], .5); strike('marimba', x.note, v * .9, 0, pan); strike('harp', x.note > 73 ? x.note - 12 : x.note, v * .75, 0, -pan); },
+  (x, v, pan) => { if (x.bar) strike('piano', x.chord[0], .26); strike('vibes', near(x, x.note, 7), v * .4, 0, -pan); strike('vibes', x.note, v * .95, 0, pan); strike('marimba', x.note, v * .3, 0, pan); },
+  (x, v, pan) => { if (x.bar) strike('harp', x.chord[0], .4); strike('harp', x.note > 73 ? x.note - 12 : x.note, v * .7, .03, -pan); strike('vibes', x.note, v * .7, 0, pan); strike('marimba', x.note, v * .26, 0, pan); },
 ];
-const LEAD = ['piano', 'harp', 'marimba', 'marimba'];
+const LEAD = ['piano', 'harp', 'vibes', 'vibes'];
+const shift = now => { strike('piano', now.chord[0], .3); [1, 2, 3].forEach((k, j) => strike('harp', now.chord[k], .15 + j * .02, .02 + j * .05, (j - 1) * .3)); }; // the chord change: low piano, and the harp opening it
 function chime(c, n) {
-  const i = gone.length - 1, x = beat(i), pan = ((c.body[0] % b.w) / (b.w - 1) - .5) * .5, was = runs[runs.length - 2];
-  if (x.bar && i) lift(.3); // the old chord fades as the new one lands
+  const i = n - 1, now = phrase(), x = { chord: now.chord, note: now.notes[i] ?? now.chord[2 + i % 4], bar: !i || (i % 4 === 0 && now.len - i > 2) }, last = n === now.len, pan = ((c.body[0] % b.w) / (b.w - 1) - .5) * .5, was = runs[runs.length - 2];
+  if (!i) { lift(.28); if (runs.length > 1) shift(now); } // the old chord fades as the new one lands
+  heard = x.note;
   PLAY[c.col](x, i % 2 ? .43 : .5, pan);
+  if (gone.length > b.cords.length * .45 && !last) strike(c.col === 0 ? 'harp' : 'piano', near(x, x.note, 5), .15, 0, -pan); // the arrangement fills out as the board empties
+  if (now.home) strike(c.col === 1 ? 'piano' : 'harp', x.note, .2, .02, -pan); // and everyone plays the way home
+  if (last && now.len > 1) { strike('piano', x.chord[2], .17, .03); strike('harp', x.chord[4], .16, .1); } // the phrase settles
   if (was && n < 3) strike(LEAD[was.c], x.note, n === 1 ? .26 : .14, 0, -pan); // the hand-over: the last player doubles two beats, fading out
 }
 // A blocked vine is not a beat. The song holds where it is: one hushed, damped note from the chord already in the air.
-const hush = () => { const x = beat(Math.max(0, gone.length - 1)); strike('harp', x.chord[3], .2, 0, 0, .07); strike('harp', x.chord[1], .13, .05, 0, .07); };
+const hush = () => { const x = { chord: runs.length ? phrase().chord : C.D }; strike('harp', x.chord[3], .2, 0, 0, .07); strike('harp', x.chord[1], .13, .05, 0, .07); };
 const fanfare = () => { // the whole band: a harp roll, a piano chord, a marimba run off the top
-  lift(.4); [50, 62, 66, 69, 74, 78].forEach((n, i) => strike('harp', n, .36, .45 + i * .1)); [50, 66, 69, 74].forEach(n => strike('piano', n, .24, 1.1)); [74, 78, 81, 86].forEach((n, i) => strike('marimba', n, .34, 1.5 + i * .12, (i - 1.5) * .2));
+  lift(.4); [50, 62, 66, 69, 74, 78].forEach((n, i) => strike('harp', n, .36, .45 + i * .1)); [50, 66, 69, 74].forEach(n => strike('piano', n, .24, 1.1)); [74, 78, 81, 86].forEach((n, i) => strike('vibes', n, .34, 1.5 + i * .12, (i - 1.5) * .2));
 };
 // ----- play -----
 const blockers = c => c.deps.filter(k => left.has(k));
@@ -631,8 +669,8 @@ function send(c) {
     const i = c.ray.findIndex(q => left.has(b.occ[q]) || left.has(b.under[q])), q = c.ray[i]; hush();
     if (!calm) { anims = anims.filter(a => a.c !== c); anims.push({ c, bump: true, pos: 0, dist: .07, ms: 750 }); sighs.push({ c, i, by: left.has(b.occ[q]) ? b.occ[q] : b.under[q], t0: performance.now() }); }
   } else {
-    left.delete(c.id); gone.push(c.id); anims = anims.filter(a => a.c !== c); { const now = performance.now(); flow = Math.min(1, pulse(now) + .2); flowed = now; }
-    if (curCol() === c.col) runs[runs.length - 1].n++; else runs.push({ c: c.col, n: 1 });
+    const len = curCol() === c.col ? 0 : reach(c.col); left.delete(c.id); gone.push(c.id); anims = anims.filter(a => a.c !== c); { const now = performance.now(); flow = Math.min(1, pulse(now) + .2); flowed = now; }
+    if (curCol() === c.col) runs[runs.length - 1].n++; else runs.push({ c: c.col, n: 1, len });
     chime(c, runs[runs.length - 1].n); if (!COACH[store.level] || daily || left.size < b.cords.length - 3) $('coach').textContent = '';
     const dist = track(c).length - c.body.length, ms = Math.min(1400, 420 + dist * 26);
     if (calm) regrow(); else anims.push({ c, dist, ms, pos: 0 });
@@ -641,9 +679,9 @@ function send(c) {
   hud(); go();
 }
 function finish() {
-  done = true; const s = runs.length, rec = daily ? store.daily6 : store.best6, key = daily ? day : store.level;
+  done = true; if (runs.length <= b.par) store.lit[board()] = 1; const s = runs.length, rec = daily ? store.daily7 : store.best7, key = daily ? day : store.level;
   rec[key] = Math.min(s, rec[key] || 1e9); save(); hud(); draw();
-  store.ribbon6 ||= {}; if (s === rec[key]) store.ribbon6[daily ? 'd' + day : key] = runs.map(r => [r.c, r.n]); save();
+  store.ribbon7 ||= {}; if (s === rec[key]) store.ribbon7[daily ? 'd' + day : key] = runs.map(r => [r.c, r.n]); save();
   $('note').hidden = true; $('app').classList.add('over');
   $('next').hidden = daily; $('copy').hidden = !daily; $('hint').disabled = true; $('coach').textContent = '';
   $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('win').hidden = false; $('fit').hidden = true; fanfare();
@@ -694,24 +732,24 @@ $('hint').onclick = () => {
   hinted = free.find(c => c.col === col).id;
   draw();
 };
-$('restart').onclick = $('again').onclick = () => { delete store.play?.[board()]; load(daily ? { day } : null); };
+$('restart').onclick = $('again').onclick = () => { delete store.play7?.[board()]; load(daily ? { day } : null); };
 $('next').onclick = () => { store.level++; save(); load(); };
 $('day').onclick = () => { daily = !daily; load(); };
 $('lv').onclick = () => {
   const n = Math.max(LEVELS, store.level + 20);
-  $('grid').innerHTML = Array.from({ length: n }, (_, k) => { const i = k + 1, s = store.best6[i]; return '<button data-n="' + i + '" aria-pressed="' + (!daily && i === store.level) + '">' + i + '<small>' + (s ? (store.ribbon6?.[i] || [[3, 1]]).map(([c, n]) => '<i style="flex-grow:' + n + ';background:var(--c' + c + ')"></i>').join('') : '') + '</small></button>'; }).join('');
+  $('grid').innerHTML = Array.from({ length: n }, (_, k) => { const i = k + 1, s = store.best7[i]; return '<button' + (store.lit['l' + i] ? ' class="lit"' : '') + ' data-n="' + i + '" aria-pressed="' + (!daily && i === store.level) + '">' + i + '<small>' + (s ? (store.ribbon7?.[i] || [[3, 1]]).slice(0, 14).map(([c]) => '<i style="background:var(--c' + c + ')"></i>').join('') : '') + '</small></button>'; }).join('');
   $('dlg').showModal(); $('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
 };
 $('grid').onclick = e => { const x = e.target.closest('button'); if (!x) return; store.level = +x.dataset.n; daily = false; save(); $('dlg').close(); load(); };
 $('close').onclick = () => $('dlg').close();
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 const mute = () => { $('sound').setAttribute('aria-label', store.off ? 'Sound off' : 'Sound on'); $('wave').setAttribute('d', store.off ? 'M17 9l5 6m0-6l-5 6' : 'M16.5 9.5q1.8 2.5 0 5M19.5 7q3.6 5 0 10'); };
-$('sound').onclick = () => { if (ac) lift(.05); store.off = !store.off; save(); mute(); KIT.forEach((k, i) => strike(k, [62, 66, 69][i], .42, i * .12)); };
+$('sound').onclick = () => { if (ac) lift(.05); store.off = !store.off; save(); mute(); KIT.forEach((k, i) => strike(k, [62, 66, 69, 74][i], .42, i * .12)); };
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 // Share the Daily: the phone's own share sheet where there is one, otherwise the clipboard
 const LINK = 'https://donutdunc.github.io/loose-ends/';
 $('copy').onclick = async () => {
-  const text = 'Loose Ends, ' + new Date(day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '\n' + runs.map(r => ['\ud83d\udfe0', '\ud83d\udd34', '\ud83d\udfe2', '\u26aa'][r.c].repeat(Math.max(1, Math.round(r.n / 6)))).join('');
+  const text = 'Loose Ends, ' + new Date(day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '\n' + runs.map(r => ['\ud83d\udfe0', '\ud83d\udd34', '\ud83d\udfe2', '\u26aa'][r.c]).join('') + (runs.length <= b.par ? ' \u2728' : '');
   if (navigator.share) try { return await navigator.share({ text, url: LINK }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + '\n' + LINK); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Share', 1500); } catch (e) { $('note').textContent = text + '\n' + LINK; $('note').hidden = false; }
 };
@@ -720,9 +758,9 @@ const retint = () => { colors(); if (b) { regrow(); stamp = ''; draw(); } };
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', retint);
 const mo = new MutationObserver(retint); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 document.fonts?.ready.then(() => b && draw());
-const boot = d => { mute(); if (d?.left && d.v === 6) { daily = d.daily; store.level = d.level; load(d); } else { daily = store.on === today() && !!store.play?.['d' + store.on]; load(); } };
+const boot = d => { mute(); if (d?.left && d.v === 7) { daily = d.daily; store.level = d.level; load(d); } else { daily = store.on === today() && !!store.play7?.['d' + store.on]; load(); } };
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ v: 6, gone, daily, day, level: store.level, left: [...left], runs }));
+hot?.snapshot?.(() => ({ v: 7, gone, daily, day, level: store.level, left: [...left], runs }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
 </script></body></html>
