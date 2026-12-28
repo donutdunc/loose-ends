@@ -817,7 +817,7 @@ function finish() {
   store.ribbon7 ||= {}; if (s === rec[key]) store.ribbon7[daily ? 'd' + day : key] = runs.map(r => [r.c, r.n]); save();
   $('note').hidden = true; $('app').classList.add('over');
   $('next').hidden = daily; $('copy').hidden = !daily; $('hint').disabled = true; $('coach').textContent = '';
-  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('tally').textContent = left_(runs.length - b.par); { const bad = strand(); tieOn($('strand'), 216, tied(), bad); makeCard(bad); } $('steps').textContent = steps(); $('duel').textContent = daily && store.dare?.d === day ? 'They left ' + (Math.max(0, store.dare.n - b.par) || 'none') : ''; $('win').hidden = false; $('win').classList.toggle('late', opus()); if (opus()) lights(); else rerun(); $('win').style.setProperty('--wait', (opus() ? 18.5 : .9 + Math.min(8, runs.length) * pace(Math.min(8, runs.length)) + .6) + 's'); $('fit').hidden = true; fanfare();
+  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('tally').textContent = left_(runs.length - b.par); { const bad = strand(); tieOn($('strand'), 216, tied(), bad); makeCard(bad); } $('steps').textContent = steps(); $('duel').textContent = daily && store.dare?.d === day ? 'They left ' + (store.dare.n - b.par >= MANY ? MANY + '+' : Math.max(0, store.dare.n - b.par) || 'none') : ''; $('win').hidden = false; $('win').classList.toggle('late', opus()); if (opus()) lights(); else rerun(); $('win').style.setProperty('--wait', (opus() ? 18.5 : .9 + Math.min(8, runs.length) * pace(Math.min(8, runs.length)) + .6) + 's'); $('fit').hidden = true; fanfare();
 }
 // ----- input -----
 function hit(e) {
@@ -870,7 +870,7 @@ $('next').onclick = () => { store.level = store.level === OPUS ? store.back || 1
 $('day').onclick = () => { daily = !daily; load(); };
 $('lv').onclick = () => {
   const picks = [].concat(PICKED.level).join(' ').split(' '), here = store.level === OPUS ? store.back || 1 : store.level, n = Math.max(LEVELS, here + 20), goalOf = k => k < 2 ? 1 : +picks[k - 2]?.[0] || goal(k);
-  const cell = (k, name, par) => { const s = store.best7[k], won = store.lit['l' + k], half = store.play7?.['l' + k]; return '<button data-n="' + k + '" class="' + (won ? 'won' : s ? 'over' : half ? 'half' : '') + (k === OPUS ? ' opus' : '') + '" aria-pressed="' + (!daily && k === store.level) + '" aria-label="' + (k === OPUS ? 'Symphony' : 'Level ' + k) + (won ? ', no loose ends' : s ? ', ' + left_(s - par) : half ? ', in progress' : '') + '"><b>' + name + '</b>' + (s && !won ? '<small>' + Math.max(1, s - par) + '</small>' : '') + '</button>'; };
+  const cell = (k, name, par) => { const s = store.best7[k], won = store.lit['l' + k], half = store.play7?.['l' + k]; return '<button data-n="' + k + '" class="' + (won ? 'won' : s ? 'over' : half ? 'half' : '') + (k === OPUS ? ' opus' : '') + '" aria-pressed="' + (!daily && k === store.level) + '" aria-label="' + (k === OPUS ? 'Symphony' : 'Level ' + k) + (won ? ', no loose ends' : s ? ', ' + left_(s - par) : half ? ', in progress' : '') + '"><b>' + name + '</b>' + (s && !won ? '<small>' + (Math.max(1, s - par) < MANY ? Math.max(1, s - par) : MANY + '+') + '</small>' : '') + '</button>'; };
   $('grid').innerHTML = cell(OPUS, 'Symphony', 8) + Array.from({ length: n }, (_, k) => cell(k + 1, k + 1, goalOf(k + 1))).join('');
   $('rings').textContent = Object.keys(store.lit).filter(k => k[0] === 'l').length; $('dlg').showModal(); $('dlg').focus({ preventScroll: true }); $('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
 };
@@ -931,6 +931,8 @@ function strand() {
 }
 // One vine tied into a closed loop on the grid. The seed gives the shape, so everyone gets the same one on the same Daily.
 // Each step is a stretch of it; wherever a loose end was left, the vine breaks there and the end turns out as a leaf.
+const MANY = 6; // past this many loose ends, the exact number stops mattering
+const hueOf = seed => { const d = Date.parse(seed.slice(3)), n = seed.includes('-') ? Math.round((d - DAY1) / 864e5) : +seed.slice(3) - 1; return ((n % 4) + 4) % 4; };
 function loopOf(seed) {
   const N = 6, rnd = rngFrom(hash(seed)), at = (x, y) => x + ',' + y;
   for (let tries = 0; ; tries++) {
@@ -945,8 +947,9 @@ function loopOf(seed) {
     if (loop.length !== E || (E < 24 && tries < 60)) continue; return { S, loop, at };
   }
 }
-function tie(ctx, size, seed, bad) {
-  const { S, loop, at } = loopOf(seed), E = loop.length, n = Math.min(bad.length, E), R = .34, css = getComputedStyle(document.documentElement), rnd = rngFrom(hash(seed + 'c')), first = rnd() * 4 | 0;
+function tie(ctx, size, seed, all) {
+  const hue = hueOf(seed), slips = all.flatMap((x, i) => x ? [i] : []), keep = new Set(slips.length <= MANY ? slips : Array.from({ length: MANY }, (_, i) => slips[Math.floor((i + .5) * slips.length / MANY)])), bad = all.map((x, i) => keep.has(i));
+  const { S, loop, at } = loopOf(seed), E = loop.length, n = Math.min(bad.length, E), R = .34, css = getComputedStyle(document.documentElement);
   const xs = loop.map(e => e[0][0]), ys = loop.map(e => e[0][1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, u = size / Math.max(6.8, Math.max(w, h) + 2.2), K = .1;
   // the loop as one fine line, sharp corners rounded off; edge i runs from i to i + 1
   const spot = t => { t = (t % E + E) % E; const i = t | 0, f = t - i, [a, z, d] = loop[i], c = (i2, f2) => { const [p, q] = loop[(i2 + E) % E]; return [p[0] + (q[0] - p[0]) * f2, p[1] + (q[1] - p[1]) * f2]; };
@@ -957,7 +960,7 @@ function tie(ctx, size, seed, bad) {
   const ways = cuts.map((c, i) => bad[i] ? room(c) : null);
   ctx.save(); ctx.translate(size / 2 - (x0 + w / 2) * u, size / 2 - (y0 + h / 2) * u); ctx.scale(u, u); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = .23;
   for (const lit of [1, 0]) for (let i = 0; i < n; i++) {
-    const col = i === n - 1 && n % 4 === 1 && n > 1 ? (first + 1) % 4 : (first + i) % 4, prev = (i + n - 1) % n, from = cuts[prev] + .5 - (i ? 0 : E) + (bad[prev] ? .42 : 0), to = cuts[i] + .5 - (bad[i] ? .1 : 0), way = ways[i];
+    const col = hue, prev = (i + n - 1) % n, from = cuts[prev] + .5 - (i ? 0 : E) + (bad[prev] ? .42 : 0), to = cuts[i] + .5 - (bad[i] ? .1 : 0), way = ways[i];
     ctx.strokeStyle = ctx.fillStyle = css.getPropertyValue('--c' + col).trim(); ctx.shadowColor = lit ? ctx.strokeStyle : 'transparent'; ctx.shadowBlur = lit ? u * (bad.some(x => x) ? .35 : .8) * (ctx.dpr || 1) : 0;
     ctx.beginPath(); ctx.moveTo(...spot(from)); for (let t = from; t < to; t += .04) ctx.lineTo(...spot(t)); const [x, y] = spot(to); ctx.lineTo(x, y);
     if (way != null && way >= 0) { const d = loop[cuts[i]][2], f = (d + 1) % 4, X = x + DX[f] * .16, Y = y + DY[f] * .16, a = X + DX[way] * .3, z = Y + DY[way] * .3; ctx.quadraticCurveTo(X, Y, a, z); ctx.stroke(); ctx.save(); ctx.translate(a, z); ctx.rotate(Math.atan2(DY[way], DX[way])); ctx.scale(.036, .036); ctx.translate(-3, 0); ctx.fill(new Path2D(leafPath(col))); ctx.restore(); } else ctx.stroke();
@@ -974,7 +977,7 @@ function makeCard(bad) {
   c.fillStyle = '#eceee6'; c.font = '500 68px ' + F; c.fillText(left_(over), 540, 1092); c.fillStyle = '#9ba39c'; c.font = '400 42px ' + F; c.fillText('Loose Ends #' + number() + '  \u00b7  ' + steps(), 540, 1166);
   cv.toBlob(x => { if (x && d === day) card = new File([x], 'loose-ends-' + number() + '.png', { type: 'image/png' }); }, 'image/png');
 }
-const steps = () => runs.length + (runs.length === 1 ? ' step' : ' steps'), left_ = n => n < 1 ? 'No loose ends' : n === 1 ? '1 loose end' : n + ' loose ends';
+const steps = () => runs.length + (runs.length === 1 ? ' step' : ' steps'), left_ = n => n < 1 ? 'No loose ends' : n === 1 ? '1 loose end' : (n < MANY ? n : MANY + '+') + ' loose ends';
 const HOMEPAGE = 'https://donutdunc.github.io/loose-ends/';
 $('copy').onclick = async () => {
   // a challenge, not a report: how you did, never the order of colors, and a link that opens this same board with your score to beat
