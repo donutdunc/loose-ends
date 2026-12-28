@@ -5,7 +5,7 @@
 <meta name="description" content="A calm vine-untangling puzzle. No timer, no ads.">
 <meta property="og:title" content="Loose Ends"><meta property="og:description" content="A calm vine-untangling puzzle. No timer, no ads.">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Loose Ends"><meta property="og:image" content="https://donutdunc.github.io/loose-ends/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Loose Ends: a ring of four colored vines, one breaking free">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Loose Ends"><meta property="og:image" content="https://donutdunc.github.io/loose-ends/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Loose Ends: a loop of four colored vines, one breaking free">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://donutdunc.github.io/loose-ends/">
 <meta name="apple-mobile-web-app-title" content="Loose Ends">
@@ -36,13 +36,15 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .path .wait::before{inset:2px 0;background:var(--line);opacity:1;border-radius:1px}.path .wait::after{inset:-.5px -5.5px auto auto;width:7px;height:7px;border-radius:50%;background:#56615a}
 .path .now::after{box-shadow:0 0 12px var(--c)}.path .goal::after{display:none}
 .path b{position:absolute;top:13px;width:0;height:0;transition:left .35s ease-out,opacity .3s}.path b svg{position:absolute;left:-9px;top:-13px;width:32px;height:26px;overflow:visible;filter:drop-shadow(0 0 5px var(--c))}
-.path u{position:absolute;top:4px;width:18px;height:18px;margin-left:-3px;box-sizing:border-box;border:2.5px solid var(--ink);border-radius:50%;background:var(--bg);box-shadow:0 0 12px rgb(255 255 255/.35);transition:left .45s ease,opacity .4s,box-shadow .4s,border-color .4s}
-.path.off u{border-color:#6d776f;box-shadow:none}.path.off .past{opacity:.6}
-.path.lit u{background:var(--ink);box-shadow:0 0 0 5px rgb(255 255 255/.12),0 0 26px 4px var(--c);animation:bloom .9s ease-out}.path.lit b{opacity:0!important}.path.lit i::after{box-shadow:0 0 10px var(--c)}
+.path u{position:absolute;top:4px;width:18px;height:18px;margin-left:-3px;box-sizing:border-box;border:2.5px solid var(--ink);border-radius:50%;background:var(--bg);box-shadow:0 0 12px rgb(255 255 255/.35);transition:left .45s ease,opacity .4s,box-shadow .4s,border-color .4s;border-right-color:transparent;transform:rotate(-38deg)}
+.path.off u{border-color:#6d776f;border-right-color:transparent;box-shadow:none}.path.off .past{opacity:.6}
+.path.lit u{border-color:var(--ink);background:var(--ink);box-shadow:0 0 0 5px rgb(255 255 255/.12),0 0 26px 4px var(--c);animation:bloom .9s ease-out}.path.lit b{opacity:0!important}.path.lit i::after{box-shadow:0 0 10px var(--c)}
 @keyframes bloom{0%{transform:scale(.6)}45%{transform:scale(1.5)}100%{transform:none}}
 #dlg .row{display:flex;justify-content:space-between;margin-top:8px;color:var(--soft)}
 #tip{padding:26px 22px 18px;text-align:center;width:min(340px,calc(100vw - 40px));border-radius:26px;box-shadow:0 0 0 1px var(--line),0 20px 60px rgb(0 0 0/.5)}#tip::backdrop{background:rgb(8 11 10/.72)}
-#tip .art{height:132px;display:grid;align-items:center}#tip .art>svg{width:100%;height:132px;overflow:visible}#tip p{margin:14px 0 20px;font-size:19px;line-height:1.35;min-height:3.9em;display:grid;place-content:center;text-wrap:balance}
+#tip .art{height:186px;display:grid;align-content:center}#tip .count{height:26px;margin-bottom:8px;font-size:16px;color:var(--soft)}#tip .count b{font-size:19px;font-weight:500;color:var(--ink)}#tip .art>.path+.count+svg{height:112px;overflow:visible}#tip{overflow:hidden}
+#tip .v{transition:transform .75s ease-in,opacity .3s .45s}#tip .v.gone{transform:translateX(290px);opacity:0}#tip .v.up.gone{transform:translateY(-70px)}#tip .v .shine{transition:opacity .4s}#tip .stuck .shine{animation:none;opacity:0!important}
+#tip .art>figure{display:inline-block;margin:0;font-size:15px;color:var(--soft)}#tip .art:has(figure){grid-auto-flow:column;justify-content:center;gap:6px}#tip figure canvas{display:block;position:static}
 #tip .dots{display:flex;gap:7px;justify-content:center;margin-bottom:16px}#tip .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}#tip .dots .on{background:var(--ink)}#tip button{width:100%;min-height:52px;border-radius:26px;font-weight:500;font-size:18px}
 #tip .slide{animation:slide 3.4s ease-in infinite}@keyframes slide{0%,38%{transform:none;opacity:1}78%{transform:translateX(230px);opacity:1}79%,99%{transform:translateX(230px);opacity:0}}#tip .shine{animation:shine 1.7s ease-in-out infinite alternate}@keyframes shine{from{opacity:.45}}
 @media(prefers-reduced-motion:reduce){#tip *{animation:none!important}}
@@ -59,12 +61,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 footer{display:flex;align-items:center;justify-content:space-between;margin:0 -10px;color:var(--soft)}
 [hidden]{display:none!important}
 #win{position:absolute;inset:0;display:grid;align-content:end;justify-items:center;gap:12px;text-align:center;padding:0 0 15%;pointer-events:none;animation:in .9s .7s ease-out backwards}
-#win::before{content:'';position:absolute;inset:auto -16px 0;height:62%;background:radial-gradient(closest-side at 50% 58%,color-mix(in srgb,var(--bg) 88%,transparent),color-mix(in srgb,var(--bg) 55%,transparent) 55%,transparent);animation:in 1.2s var(--wait,0s) ease-out backwards}
+#win::before{content:'';position:absolute;inset:auto -16px 0;height:88%;background:radial-gradient(closest-side at 50% 52%,color-mix(in srgb,var(--bg) 94%,transparent) 45%,color-mix(in srgb,var(--bg) 60%,transparent) 72%,transparent);animation:in 1.2s var(--wait,0s) ease-out backwards}
 #win>*{position:relative}#win.late{animation:in 1.6s 18.5s ease-out backwards}#win.late button{animation:late 18.5s step-end}@keyframes late{from{visibility:hidden}}
 @keyframes in{from{opacity:0}}
 .over footer{visibility:hidden}.over header #day,.over header #sound{color:var(--ink)}
 #win button{min-width:112px;border-radius:30px;pointer-events:auto}#win button.main{min-width:164px;min-height:54px;font-size:18px;font-weight:500;background:var(--ink);box-shadow:0 0 34px -8px var(--last,var(--ink))}
-#win p{margin:0;white-space:pre-line;pointer-events:auto;-webkit-user-select:text;user-select:text;color:var(--soft);max-width:30ch}
+#win #tally{font-size:24px;font-weight:500;color:var(--ink);margin-bottom:-4px}#win #strand{margin-bottom:-8px}#win #steps{margin:-6px 0 6px}#win #duel{font-size:17px;margin:-12px 0 6px}#win #duel:empty{display:none}#win p{margin:0;white-space:pre-line;pointer-events:auto;-webkit-user-select:text;user-select:text;color:var(--soft);max-width:30ch}
 #win div{display:flex;flex-direction:column;gap:8px;align-items:center}#win [hidden]{display:none}
 dialog{background:var(--bg);color:var(--ink);border:0;border-radius:18px;width:min(520px,calc(100vw - 24px));max-height:82vh;padding:16px;overflow:hidden}
 dialog[open]{display:flex;flex-direction:column;gap:10px}
@@ -79,7 +81,7 @@ dialog h2{margin:0 4px;font-size:20px;font-weight:500}
 </style>
 <div id="stage"><canvas id="cv" tabindex="0" role="application" aria-label="Puzzle board. Left and right arrow keys pick a vine, Enter sends it. Plus and minus zoom."></canvas>
 <button id="fit" hidden>Fit</button>
-<section id="win" hidden><p id="note" hidden></p><div><button id="next" class="main">Next</button><button id="copy">Share</button><button id="again">Again</button></div></section></div>
+<section id="win" hidden><canvas id="strand" aria-hidden="true"></canvas><p id="tally"></p><p id="steps"></p><p id="duel"></p><p id="note" hidden></p><div><button id="next" class="main">Next</button><button id="copy">Share</button><button id="again">Again</button></div></section></div>
 <footer><button id="hint">Hint</button><p id="coach"></p><button id="restart">Restart</button></footer>
 <dialog id="dlg" tabindex="-1" aria-label="Levels"><h2>Levels <span><i></i><b id="rings">0</b></span></h2><div id="grid"></div><div class="row"><button id="how">How to play</button><button id="close">Close</button></div></dialog>
 <dialog id="tip" aria-label="How to play"><div class="art"></div><p></p><div class="dots"></div><button class="main"></button></dialog>
@@ -815,7 +817,7 @@ function finish() {
   store.ribbon7 ||= {}; if (s === rec[key]) store.ribbon7[daily ? 'd' + day : key] = runs.map(r => [r.c, r.n]); save();
   $('note').hidden = true; $('app').classList.add('over');
   $('next').hidden = daily; $('copy').hidden = !daily; $('hint').disabled = true; $('coach').textContent = '';
-  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('win').hidden = false; $('win').classList.toggle('late', opus()); if (opus()) lights(); else rerun(); $('win').style.setProperty('--wait', (opus() ? 18.5 : .9 + Math.min(8, runs.length) * pace(Math.min(8, runs.length)) + .6) + 's'); $('fit').hidden = true; fanfare();
+  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('tally').textContent = left_(runs.length - b.par); { const bad = strand(); tieOn($('strand'), 216, tied(), bad); makeCard(bad); } $('steps').textContent = steps(); $('duel').textContent = daily && store.dare?.d === day ? 'They left ' + (Math.max(0, store.dare.n - b.par) || 'none') : ''; $('win').hidden = false; $('win').classList.toggle('late', opus()); if (opus()) lights(); else rerun(); $('win').style.setProperty('--wait', (opus() ? 18.5 : .9 + Math.min(8, runs.length) * pace(Math.min(8, runs.length)) + .6) + 's'); $('fit').hidden = true; fanfare();
 }
 // ----- input -----
 function hit(e) {
@@ -868,7 +870,7 @@ $('next').onclick = () => { store.level = store.level === OPUS ? store.back || 1
 $('day').onclick = () => { daily = !daily; load(); };
 $('lv').onclick = () => {
   const picks = [].concat(PICKED.level).join(' ').split(' '), here = store.level === OPUS ? store.back || 1 : store.level, n = Math.max(LEVELS, here + 20), goalOf = k => k < 2 ? 1 : +picks[k - 2]?.[0] || goal(k);
-  const cell = (k, name, par) => { const s = store.best7[k], won = store.lit['l' + k], half = store.play7?.['l' + k]; return '<button data-n="' + k + '" class="' + (won ? 'won' : s ? 'over' : half ? 'half' : '') + (k === OPUS ? ' opus' : '') + '" aria-pressed="' + (!daily && k === store.level) + '" aria-label="' + (k === OPUS ? 'Symphony' : 'Level ' + k) + (won ? ', on the ring' : s ? ', ' + (s - par) + ' over' : half ? ', in progress' : '') + '"><b>' + name + '</b>' + (s && !won ? '<small>+' + Math.max(1, s - par) + '</small>' : '') + '</button>'; };
+  const cell = (k, name, par) => { const s = store.best7[k], won = store.lit['l' + k], half = store.play7?.['l' + k]; return '<button data-n="' + k + '" class="' + (won ? 'won' : s ? 'over' : half ? 'half' : '') + (k === OPUS ? ' opus' : '') + '" aria-pressed="' + (!daily && k === store.level) + '" aria-label="' + (k === OPUS ? 'Symphony' : 'Level ' + k) + (won ? ', no loose ends' : s ? ', ' + left_(s - par) : half ? ', in progress' : '') + '"><b>' + name + '</b>' + (s && !won ? '<small>' + Math.max(1, s - par) + '</small>' : '') + '</button>'; };
   $('grid').innerHTML = cell(OPUS, 'Symphony', 8) + Array.from({ length: n }, (_, k) => cell(k + 1, k + 1, goalOf(k + 1))).join('');
   $('rings').textContent = Object.keys(store.lit).filter(k => k[0] === 'l').length; $('dlg').showModal(); $('dlg').focus({ preventScroll: true }); $('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
 };
@@ -877,16 +879,29 @@ $('grid').onclick = e => { const x = e.target.closest('button'); if (!x) return;
 const V = (d, c, x = '') => '<path d="' + d + '" fill="none" stroke="var(--c' + c + ')" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"' + x + '/>';
 const F = (x, y, a, c, on) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ') scale(1.9)">' + (on ? '<circle class="shine" cx="8" r="17" fill="var(--c' + c + ')" style="filter:blur(6px);opacity:.75"/>' : '') + '<path d="' + leafPath(c) + '" fill="var(--c' + c + ')"/></g>';
 const art = x => '<svg viewBox="0 0 296 132">' + x + '</svg>', demo = (par, frames) => box => { const e = document.createElement('div'); e.className = 'path'; box.append(e); let k = 0; const go = () => { const [q, total, done] = frames[k]; if (!k) e.innerHTML = ''; drawPath(e, q, par, total, done); k = (k + 1) % frames.length; }; go(); return setInterval(go, 1100); };
+// A tiny board that plays itself: vines leave one at a time, and the path and the count above it answer each pull.
+const mini = (vines, order, par, totals) => box => {
+  box.innerHTML = '<div class="path"></div><div class="count"></div><svg viewBox="0 0 296 112">' + vines.map(([c, x, y, len, up]) => '<g class="v' + (up ? ' up' : '') + '"><g>' + (up ? V('M' + x + ' ' + (y + len) + 'V' + y, c) + F(x, y + 4, -90, c, 1) : V('M' + x + ' ' + y + 'h' + len, c) + F(x + len - 4, y, 0, c, 1)) + '</g></g>').join('') + '</svg>';
+  const path = box.querySelector('.path'), count = box.querySelector('.count'), all = [...box.querySelectorAll('.v')], sizes = {}; let k = 0; vines.forEach(([c]) => sizes[c] = (sizes[c] || 0) + 1);
+  const go = () => {
+    if (k === 0) { path.innerHTML = ''; all.forEach(e => e.classList.remove('gone')); }
+    const played = []; for (const i of order.slice(0, k)) { const c = vines[i][0]; played.length && played[played.length - 1][0] === c ? played[played.length - 1][1]++ : played.push([c, 1]); if (i === order[k - 1]) all[i].classList.add('gone'); }
+    all.forEach((e, i) => e.classList.toggle('stuck', !!vines[i][4] && k < 1)); const done = k >= order.length, total = totals[Math.min(k, order.length)], over = played.length - par;
+    drawPath(path, played.map(([c, n]) => [c, n / sizes[c]]), par, total, done); count.innerHTML = '<b>' + played.length + '</b> ' + (played.length === 1 ? 'step' : 'steps') + (done ? ' \u00b7 ' + left_(over).toLowerCase() : '');
+    k = k >= order.length + 2 ? 0 : k + 1;
+  };
+  go(); return setInterval(go, 950);
+};
+const ROWS = [[1, 34, 14, 120], [1, 70, 42, 110], [0, 26, 70, 130], [0, 62, 98, 104]];
 const LESSONS = { 1: [
   ['Pull every vine off the board.', art('<g class="slide">' + V('M30 96V40q0-14 14-14h26q14 0 14 14v12q0 14 14 14h52', 0) + F(150, 66, 0, 0, 1) + '</g>')],
   ['A glowing leaf is free to go. The others are blocked until something moves.', art(V('M196 116V34q0-14 14-14h40', 2) + F(196, 94, 90, 2, 1) + V('M34 40h26q14 0 14 14v0q0 14 14 14h36', 1) + F(124, 68, 0, 1))],
 ], 2: [
-  ['Pull as many of one color as you can. Every color change is a step.', demo(3, [[[[1, .35]], 3], [[[1, .7]], 3], [[[1, 1]], 3], [[[1, 1], [0, .5]], 3], [[[1, 1], [0, 1]], 3]])],
-  ['The ring is the fewest steps possible. Clear the board as you reach it.', demo(3, [[[[1, 1]], 3], [[[1, 1], [0, 1]], 3], [[[1, 1], [0, 1], [2, .5]], 3], [[[1, 1], [0, 1], [2, 1]], 3, true], [[[1, 1], [0, 1], [2, 1]], 3, true]])],
+  ['Stay on one color and it\u2019s all one step. A new color starts a new step.', mini(ROWS, [0, 1, 2, 3], 2, [2, 2, 2, 2, 2])],
+  ['Switch back and forth and it takes more. Every extra step is a loose end.', mini(ROWS, [0, 2, 1, 3], 2, [2, 2, 3, 4, 4])],
 ], 3: [
-  ['Order matters. The right color opens up the next one.', art(V('M40 30h88', 0) + F(128, 30, 0, 0, 1) + V('M196 122V70q0-14 0-14', 1) + F(196, 60, -90, 1) + V('M250 122V60', 1) + F(250, 60, -90, 1) + '<path d="M176 30h98" stroke="var(--soft)" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>')],
-  ['The wrong color makes your path grow past the ring.', demo(3, [[[[1, 1]], 3], [[[1, 1], [2, .5]], 4], [[[1, 1], [2, 1]], 4], [[[1, 1], [2, 1], [1, 1]], 4], [[[1, 1], [2, 1], [1, 1], [0, 1]], 4, true]])],
-  ['Finish on the ring and the whole board lights up.', demo(3, [[[[0, 1], [1, 1], [2, .6]], 3], [[[0, 1], [1, 1], [2, 1]], 3, true], [[[0, 1], [1, 1], [2, 1]], 3, true], [[[0, 1], [1, 1], [2, 1]], 3, true]])],
+  ['Some colors are in the way of others. Pull the one that opens up the rest.', mini([[0, 40, 12, 196], [1, 92, 52, 56, 1], [1, 148, 52, 56, 1], [1, 204, 52, 56, 1]], [0, 1, 2, 3], 2, [2, 2, 2, 2, 2])],
+  ['Finish with loose ends and they stick out. Leave none and the loop is tied.', box => { for (const [bad, t] of [[[0, 0, 1, 0, 0, 1, 0, 0, 0], '2 loose ends'], [[0, 0, 0, 0, 0, 0, 0], 'No loose ends']]) { const f = document.createElement('figure'), c = document.createElement('canvas'); f.append(c, t); box.append(f); tieOn(c, 138, 'tie2026-12-28', bad); } }],
 ] };
 let beatOf = 0;
 function teach(which) {
@@ -903,11 +918,68 @@ const mute = () => { $('sound').setAttribute('aria-label', store.off ? 'Sound of
 $('sound').onclick = () => { if (ac) lift(.05); store.off = !store.off; save(); mute(); KIT.forEach((k, i) => strike(k, [62, 66, 69, 74][i], .42, i * .12)); };
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 // Share the Daily: the phone's own share sheet where there is one, otherwise the clipboard
-const LINK = 'https://donutdunc.github.io/loose-ends/';
+// The strand: your game, one leaf a step. Green kept the best finish within reach; brown is where a loose end came from,
+// either the wrong color or a color left before it was used up. It says where you slipped and never which color it was.
+function strand() {
+  const L = new Set(b.cords.map(c => c.id)), need = S => S.size ? solve(b.cords, b.colours, 4000, S).runs : 0, sweepOut = (S, c) => { let go = true; while (go) { go = false; for (const i of [...S]) if (b.cords[i].col === c && !b.cords[i].deps.some(k => S.has(k))) { S.delete(i); go = true; } } return S; };
+  const bad = runs.map(() => false); let at = 0;
+  runs.forEach((q, i) => {
+    const before = need(L), whole = need(sweepOut(new Set(L), q.c)); if (1 + whole > before) bad[i] = true;
+    for (let j = 0; j < q.n; j++) L.delete(gone[at++]); if (need(L) > whole) bad[i] = true;
+  });
+  return bad;
+}
+// One vine tied into a closed loop on the grid. The seed gives the shape, so everyone gets the same one on the same Daily.
+// Each step is a stretch of it; wherever a loose end was left, the vine breaks there and the end turns out as a leaf.
+function loopOf(seed) {
+  const N = 6, rnd = rngFrom(hash(seed)), at = (x, y) => x + ',' + y;
+  for (let tries = 0; ; tries++) {
+    const S = new Set([at(2 + (rnd() * 2 | 0), 2 + (rnd() * 2 | 0))]), size = 13 + (rnd() * 5 | 0); let guard = 0;
+    while (S.size < size && guard++ < 900) {
+      const [x, y] = [...S][rnd() * S.size | 0].split(',').map(Number), d = rnd() * 4 | 0, X = x + DX[d], Y = y + DY[d], h = (i, j) => S.has(at(X + i, Y + j));
+      if (X < 0 || Y < 0 || X >= N || Y >= N || h(0, 0) || h(-1, 0) + h(1, 0) + h(0, -1) + h(0, 1) > 2) continue;
+      if ([[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([i, j]) => h(i, j) && !h(i, 0) && !h(0, j))) continue; S.add(at(X, Y));
+    }
+    const out = new Map(); let E = 0; for (const k of S) { const [x, y] = k.split(',').map(Number), c = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]; for (let d = 0; d < 4; d++) if (!S.has(at(x + DX[d], y + DY[d]))) { const a = c[d]; out.set(at(...a), [a, c[(d + 1) % 4], d, x, y]); E++; } }
+    if (out.size !== E) continue; const loop = []; let e = out.values().next().value; do { loop.push(e); e = out.get(at(...e[1])); } while (e !== loop[0]);
+    if (loop.length !== E || (E < 24 && tries < 60)) continue; return { S, loop, at };
+  }
+}
+function tie(ctx, size, seed, bad) {
+  const { S, loop, at } = loopOf(seed), E = loop.length, n = Math.min(bad.length, E), R = .34, css = getComputedStyle(document.documentElement), rnd = rngFrom(hash(seed + 'c')), first = rnd() * 4 | 0;
+  const xs = loop.map(e => e[0][0]), ys = loop.map(e => e[0][1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, u = size / Math.max(6.8, Math.max(w, h) + 2.2), K = .1;
+  // the loop as one fine line, sharp corners rounded off; edge i runs from i to i + 1
+  const spot = t => { t = (t % E + E) % E; const i = t | 0, f = t - i, [a, z, d] = loop[i], c = (i2, f2) => { const [p, q] = loop[(i2 + E) % E]; return [p[0] + (q[0] - p[0]) * f2, p[1] + (q[1] - p[1]) * f2]; };
+    const bend = (i2, k) => { const [p] = loop[(i2 + E) % E], A = c(i2 - 1, 1 - R), B = c(i2, R), m = (1 - k) * (1 - k), l = 2 * k * (1 - k), q = k * k; return [A[0] * m + p[0] * l + B[0] * q, A[1] * m + p[1] * l + B[1] * q]; };
+    return f < R && loop[(i - 1 + E) % E][2] !== d ? bend(i, .5 + f / R / 2) : f > 1 - R && loop[(i + 1) % E][2] !== d ? bend(i + 1, .5 - (1 - f) / R / 2) : c(i, f); };
+  const used = new Set(), room = i => { const [, , d, x, y] = loop[i], X = x + DX[d], Y = y + DY[d]; return !used.has(at(X, Y)) && !S.has(at(X + DX[d], Y + DY[d])) && !S.has(at(X, Y)) ? (used.add(at(X, Y)), d) : !used.has(at(x, y)) && S.has(at(x - DX[d], y - DY[d])) ? (used.add(at(x, y)), (d + 2) % 4) : -1; };
+  const cuts = []; for (let i = 0; i < n; i++) cuts.push(Math.floor((i + 1) * E / n) - 1); // the edge where each step ends, at its middle
+  const ways = cuts.map((c, i) => bad[i] ? room(c) : null);
+  ctx.save(); ctx.translate(size / 2 - (x0 + w / 2) * u, size / 2 - (y0 + h / 2) * u); ctx.scale(u, u); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = .23;
+  for (const lit of [1, 0]) for (let i = 0; i < n; i++) {
+    const col = i === n - 1 && n % 4 === 1 && n > 1 ? (first + 1) % 4 : (first + i) % 4, prev = (i + n - 1) % n, from = cuts[prev] + .5 - (i ? 0 : E) + (bad[prev] ? .42 : 0), to = cuts[i] + .5 - (bad[i] ? .1 : 0), way = ways[i];
+    ctx.strokeStyle = ctx.fillStyle = css.getPropertyValue('--c' + col).trim(); ctx.shadowColor = lit ? ctx.strokeStyle : 'transparent'; ctx.shadowBlur = lit ? u * (bad.some(x => x) ? .35 : .8) * (ctx.dpr || 1) : 0;
+    ctx.beginPath(); ctx.moveTo(...spot(from)); for (let t = from; t < to; t += .04) ctx.lineTo(...spot(t)); const [x, y] = spot(to); ctx.lineTo(x, y);
+    if (way != null && way >= 0) { const d = loop[cuts[i]][2], f = (d + 1) % 4, X = x + DX[f] * .16, Y = y + DY[f] * .16, a = X + DX[way] * .3, z = Y + DY[way] * .3; ctx.quadraticCurveTo(X, Y, a, z); ctx.stroke(); ctx.save(); ctx.translate(a, z); ctx.rotate(Math.atan2(DY[way], DX[way])); ctx.scale(.036, .036); ctx.translate(-3, 0); ctx.fill(new Path2D(leafPath(col))); ctx.restore(); } else ctx.stroke();
+  }
+  ctx.restore();
+}
+const tieOn = (cv, size, seed, bad) => { const q = Math.min(3, devicePixelRatio || 1); cv.width = cv.height = size * q; cv.style.width = cv.style.height = size + 'px'; tie(cv.getContext('2d'), size * q, seed, bad); };
+const tied = () => daily ? 'tie' + day : 'tie' + store.level, number = () => Math.round((Date.parse(day) - DAY1) / 864e5) + 1;
+// the picture that gets shared: made as soon as the Daily is finished, because a phone only opens its share sheet straight from the tap
+let card = null;
+function makeCard(bad) {
+  card = null; if (!daily) return; const cv = document.createElement('canvas'), c = cv.getContext('2d'), F = getComputedStyle(document.body).fontFamily, over = runs.length - b.par, d = day; cv.width = 1080; cv.height = 1240;
+  c.fillStyle = '#151917'; c.fillRect(0, 0, 1080, 1240); c.save(); c.translate(40, 20); tie(c, 1000, tied(), bad); c.restore(); c.textAlign = 'center';
+  c.fillStyle = '#eceee6'; c.font = '500 68px ' + F; c.fillText(left_(over), 540, 1092); c.fillStyle = '#9ba39c'; c.font = '400 42px ' + F; c.fillText('Loose Ends #' + number() + '  \u00b7  ' + steps(), 540, 1166);
+  cv.toBlob(x => { if (x && d === day) card = new File([x], 'loose-ends-' + number() + '.png', { type: 'image/png' }); }, 'image/png');
+}
+const steps = () => runs.length + (runs.length === 1 ? ' step' : ' steps'), left_ = n => n < 1 ? 'No loose ends' : n === 1 ? '1 loose end' : n + ' loose ends';
+const HOMEPAGE = 'https://donutdunc.github.io/loose-ends/';
 $('copy').onclick = async () => {
-  const over = runs.length - b.par; // a green leaf for each step of the best possible path, a brown one for each step past it
-  const text = 'Loose Ends, ' + new Date(day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '\n' + '\ud83c\udf3f'.repeat(b.par) + (over < 1 ? ' \u2728' : over < 6 ? '\ud83c\udf42'.repeat(over) : '\ud83c\udf42 +' + over);
-  if (navigator.share) try { return await navigator.share({ text, url: LINK }); } catch (e) { if (e.name === 'AbortError') return; }
+  // a challenge, not a report: how you did, never the order of colors, and a link that opens this same board with your score to beat
+  const over = runs.length - b.par, text = 'Loose Ends #' + (Math.round((Date.parse(day) - DAY1) / 864e5) + 1) + '\n' + steps() + ', ' + left_(over).toLowerCase(), LINK = HOMEPAGE + '?d=' + day + '&s=' + runs.length;
+  if (navigator.share) try { return await navigator.share(card && navigator.canShare?.({ files: [card] }) ? { files: [card], text: LINK } : { text, url: LINK }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + '\n' + LINK); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Share', 1500); } catch (e) { $('note').textContent = text + '\n' + LINK; $('note').hidden = false; }
 };
 const ro = new ResizeObserver(() => b && size()); ro.observe($('stage'));
@@ -915,7 +987,11 @@ const retint = () => { colors(); if (b) { regrow(); stamp = ''; draw(); } };
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', retint);
 const mo = new MutationObserver(retint); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 document.fonts?.ready.then(() => b && draw());
-const boot = d => { mute(); if (d?.left && d.v === 7) { daily = d.daily; store.level = d.level; load(d); } else { daily = store.on === today() && !!store.play7?.['d' + store.on]; load(); } };
+const dare = () => {
+  const q = new URLSearchParams(location.search), d = q.get('d'), n = +q.get('s'); if (!d) return false; try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  if (d !== today() || !(n > 0 && n < 100)) return false; store.dare = { d, n }; save(); return true;
+};
+const boot = d => { mute(); if (dare()) { daily = true; return load(); } if (d?.left && d.v === 7) { daily = d.daily; store.level = d.level; load(d); } else { daily = store.on === today() && !!store.play7?.['d' + store.on]; load(); } };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ v: 7, gone, daily, day, level: store.level, left: [...left], runs }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
