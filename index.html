@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Loose Ends</title>
+<meta name="theme-color" content="#151917"><title>Loose Ends</title>
 <meta name="claude:search" content="A calm, minimalist arrow puzzle game with no score pressure. Tap thin leaf-tipped vines that have a clear path to the edge; vines cross, loop and knot over one another; each one frees others, and colors come away in long chains until a large tangle is undone. A ribbon fills with color as you go. Has levels, a daily board, pinch to zoom deep singing bowls and a faint pressed pattern where vines have been. Plain ground, fine lines in four colors.">
 <meta name="description" content="A calm vine-untangling puzzle. No timer, no ads.">
 <meta property="og:title" content="Loose Ends"><meta property="og:description" content="A calm vine-untangling puzzle. No timer, no ads.">
@@ -9,9 +9,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#151917);--ink:light-dark(#26302b,#eceee6);--soft:light-dark(#66716a,#98a39b);--line:light-dark(#dcdfd8,#343b37);
---c0:light-dark(#e08415,#f5ab45);--c1:light-dark(#cf4470,#f27c9e);--c2:light-dark(#1d9a80,#4cc7a8);--c3:light-dark(#2f3f63,#dfe3ee)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#151917;--ink:#eceee6;--soft:#98a39b;--line:#343b37;
+--c0:#f5ab45;--c1:#f27c9e;--c2:#4cc7a8;--c3:#dfe3ee}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.35 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -362,7 +361,7 @@ void main(){
   vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/res*css*scale+shift;float e=.8;
   float hx=hgt(p+vec2(e,0.))-hgt(p-vec2(e,0.)),hy=hgt(p+vec2(0.,e))-hgt(p-vec2(0.,e)),a=3.93+sun;
   float lit=-(hx*cos(a)+hy*sin(a));vec4 t=texture2D(T,p/css);vec3 tc=t.a>.01?t.rgb/t.a:bg;
-  float k=(night>.5?.13:.2)*(1.+.35*glow);
+  float k=.2*(1.+.12*glow);
   vec3 c=mix(bg,tc,t.a*glow*(night>.5?.13:.12))+clamp(lit,-.5,.5)*k*mix(vec3(1.),tc*1.5,glow*.4*t.a);
   float in_=smoothstep(edge.x-24.,edge.x,p.x)*smoothstep(edge.z+24.,edge.z,p.x)*smoothstep(edge.y,edge.y+12.,p.y)*smoothstep(edge.w,edge.w-12.,p.y);c=mix(bg,c,in_);
   gl_FragColor=vec4(c+(hash(gl_FragCoord.xy)-.5)*.006,1.);
