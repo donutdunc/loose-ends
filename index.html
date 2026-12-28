@@ -41,12 +41,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #coach{flex:1;margin:0;font-size:14px;line-height:1.25;text-align:center;text-wrap:balance}
 footer{display:flex;align-items:center;justify-content:space-between;margin:0 -10px;color:var(--soft)}
 [hidden]{display:none!important}
-#win{position:absolute;inset:auto 0 -46px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:0;animation:in 1.2s 1.4s ease-out backwards}
+#win{position:absolute;inset:0;display:grid;align-content:end;justify-items:center;gap:12px;text-align:center;padding:0 0 15%;pointer-events:none;animation:in .9s .7s ease-out backwards}
+#win::before{content:'';position:absolute;inset:auto -16px 0;height:62%;background:radial-gradient(closest-side at 50% 58%,color-mix(in srgb,var(--bg) 88%,transparent),color-mix(in srgb,var(--bg) 55%,transparent) 55%,transparent)}
+#win>*{position:relative}
 @keyframes in{from{opacity:0}}
 .over footer{visibility:hidden}.over header #day,.over header #sound{color:var(--ink)}
-#win button{min-width:92px;background:var(--bg);border-radius:22px}#win button.main{background:var(--ink)}
-#win p{margin:0;color:var(--soft);max-width:30ch}
-#win div{display:flex;gap:6px;justify-content:center}
+#win button{min-width:112px;border-radius:30px;pointer-events:auto}#win button.main{min-width:164px;min-height:54px;font-size:18px;font-weight:500;background:var(--ink);box-shadow:0 0 34px -8px var(--last,var(--ink))}
+#win p{margin:0;white-space:pre-line;pointer-events:auto;-webkit-user-select:text;user-select:text;color:var(--soft);max-width:30ch}
+#win div{display:flex;flex-direction:column;gap:8px;align-items:center}#win [hidden]{display:none}
 dialog{background:var(--bg);color:var(--ink);border:0;border-radius:18px;width:min(520px,calc(100vw - 24px));max-height:82vh;padding:16px;overflow:hidden}
 dialog[open]{display:flex;flex-direction:column;gap:10px}
 dialog::backdrop{background:#0008}
@@ -58,7 +60,7 @@ dialog h2{margin:0 4px;font-size:20px;font-weight:500}
 </style>
 <div id="stage"><canvas id="cv" tabindex="0" role="application" aria-label="Puzzle board. Left and right arrow keys pick a vine, Enter sends it. Plus and minus zoom."></canvas>
 <button id="fit" hidden>Fit</button>
-<section id="win" hidden><p id="note" hidden></p><div><button id="again">Again</button><button id="copy">Copy</button><button id="next" class="main">Next</button></div></section></div>
+<section id="win" hidden><p id="note" hidden></p><div><button id="next" class="main">Next</button><button id="copy">Share</button><button id="again">Again</button></div></section></div>
 <footer><button id="hint">Hint</button><p id="coach"></p><button id="restart">Restart</button></footer>
 <dialog id="dlg" aria-label="Levels"><h2>Levels</h2><div id="grid"></div><button id="close">Close</button></dialog>
 </div>
@@ -307,9 +309,24 @@ let b, left, runs, daily = false, day = today(), anims = [], wisps = [], sighs =
 
 const curCol = () => runs.length ? runs[runs.length - 1].c : -1;
 
+// Half-played boards are kept, one per level and today's daily, until they are finished or restarted.
+const board = () => daily ? 'd' + day : 'l' + store.level;
+function keep() {
+  const m = store.play ||= {}, k = board(); delete m[k];
+  if (gone.length && left.size) m[k] = { gone, runs, n: b.cords.length };
+  const all = Object.keys(m); for (const q of all) if (q[0] === 'd' && q !== 'd' + today()) delete m[q];
+  if (all.length > 40) delete m[all[0]]; save();
+}
+function kept() { // only if every move in it is still legal on this board
+  const m = store.play?.[board()]; if (!m || m.n !== b.cords.length || !Array.isArray(m.gone) || !Array.isArray(m.runs)) return;
+  const rest = new Set(b.cords.map(c => c.id));
+  for (const id of m.gone) { if (!rest.has(id) || b.cords[id].deps.some(k => rest.has(k))) return; rest.delete(id); }
+  if (rest.size && m.runs.reduce((a, q) => a + q.n, 0) === m.gone.length) return { left: [...rest], gone: [...m.gone], runs: m.runs.map(q => ({ ...q })) };
+}
 function load(state) {
   if (daily) day = state?.day || today();
   b = daily ? build('daily' + day, { w: 18, h: 27, colours: 4, runs: 4, minLen: 7, maxLen: 20, loops: 3, cross: 16, knots: [[3, 3]] }) : build('level' + store.level, levelConfig(store.level));
+  if (state === undefined) state = kept(); store.on = daily ? day : ''; save();
   left = new Set(state?.left || b.cords.map(c => c.id)); runs = state?.runs || [];
   anims = []; wisps = []; sighs = []; flow = 0; stamp = ''; held = null; view = { z: 1, x: 0, y: 0 }; focus = hinted = -1; done = false;
   $('win').hidden = true; $('hint').disabled = false;
@@ -620,6 +637,7 @@ function send(c) {
     const dist = track(c).length - c.body.length, ms = Math.min(1400, 420 + dist * 26);
     if (calm) regrow(); else anims.push({ c, dist, ms, pos: 0 });
   }
+  if (!stop.length) keep();
   hud(); go();
 }
 function finish() {
@@ -628,7 +646,7 @@ function finish() {
   store.ribbon6 ||= {}; if (s === rec[key]) store.ribbon6[daily ? 'd' + day : key] = runs.map(r => [r.c, r.n]); save();
   $('note').hidden = true; $('app').classList.add('over');
   $('next').hidden = daily; $('copy').hidden = !daily; $('hint').disabled = true; $('coach').textContent = '';
-  $('win').hidden = false; $('fit').hidden = true; fanfare();
+  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('win').hidden = false; $('fit').hidden = true; fanfare();
 }
 // ----- input -----
 function hit(e) {
@@ -676,7 +694,7 @@ $('hint').onclick = () => {
   hinted = free.find(c => c.col === col).id;
   draw();
 };
-$('restart').onclick = $('again').onclick = () => load(daily ? { day } : null);
+$('restart').onclick = $('again').onclick = () => { delete store.play?.[board()]; load(daily ? { day } : null); };
 $('next').onclick = () => { store.level++; save(); load(); };
 $('day').onclick = () => { daily = !daily; load(); };
 $('lv').onclick = () => {
@@ -690,16 +708,19 @@ $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 const mute = () => { $('sound').setAttribute('aria-label', store.off ? 'Sound off' : 'Sound on'); $('wave').setAttribute('d', store.off ? 'M17 9l5 6m0-6l-5 6' : 'M16.5 9.5q1.8 2.5 0 5M19.5 7q3.6 5 0 10'); };
 $('sound').onclick = () => { if (ac) lift(.05); store.off = !store.off; save(); mute(); KIT.forEach((k, i) => strike(k, [62, 66, 69][i], .42, i * .12)); };
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+// Share the Daily: the phone's own share sheet where there is one, otherwise the clipboard
+const LINK = 'https://donutdunc.github.io/loose-ends/';
 $('copy').onclick = async () => {
-  const text = 'Loose Ends, ' + day + '\n' + runs.map(r => ['\ud83d\udfe0', '\ud83d\udd34', '\ud83d\udfe2', '\ud83d\udd35'][r.c].repeat(Math.max(1, Math.round(r.n / 6)))).join('');
-  try { await navigator.clipboard.writeText(text.trim()); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); } catch (e) { $('note').textContent = text; $('note').hidden = false; }
+  const text = 'Loose Ends, ' + new Date(day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '\n' + runs.map(r => ['\ud83d\udfe0', '\ud83d\udd34', '\ud83d\udfe2', '\u26aa'][r.c].repeat(Math.max(1, Math.round(r.n / 6)))).join('');
+  if (navigator.share) try { return await navigator.share({ text, url: LINK }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + '\n' + LINK); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Share', 1500); } catch (e) { $('note').textContent = text + '\n' + LINK; $('note').hidden = false; }
 };
 const ro = new ResizeObserver(() => b && size()); ro.observe($('stage'));
 const retint = () => { colors(); if (b) { regrow(); stamp = ''; draw(); } };
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', retint);
 const mo = new MutationObserver(retint); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 document.fonts?.ready.then(() => b && draw());
-const boot = d => { mute(); if (d?.left && d.v === 6) { daily = d.daily; store.level = d.level; load(d); } else load(); };
+const boot = d => { mute(); if (d?.left && d.v === 6) { daily = d.daily; store.level = d.level; load(d); } else { daily = store.on === today() && !!store.play?.['d' + store.on]; load(); } };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ v: 6, gone, daily, day, level: store.level, left: [...left], runs }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
