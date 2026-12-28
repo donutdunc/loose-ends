@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Loose Ends</title>
+<meta name="claude:search" content="A calm, minimalist arrow puzzle game with no score pressure. Tap thin leaf-tipped vines that have a clear path to the edge; each one frees others, and colors come away in long chains until a large tangle is undone. A ribbon fills with color as you go. Has levels, a daily board, pinch to zoom and soft bells. Plain ground, fine lines in four colors.">
+<meta name="description" content="A calm vine-untangling puzzle. No timer, no ads.">
+<meta property="og:title" content="Loose Ends"><meta property="og:description" content="A calm vine-untangling puzzle. No timer, no ads.">
+<meta property="og:url" content="https://donutdunc.github.io/loose-ends/">
+<meta name="apple-mobile-web-app-title" content="Loose Ends">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#151917);--ink:light-dark(#26302b,#eceee6);--soft:light-dark(#66716a,#98a39b);--line:light-dark(#dcdfd8,#343b37);
+--c0:light-dark(#e08415,#f5ab45);--c1:light-dark(#cf4470,#f27c9e);--c2:light-dark(#1d9a80,#4cc7a8);--c3:light-dark(#2f3f63,#dfe3ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.35 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{height:100%;max-width:760px;margin:auto;display:flex;flex-direction:column;padding:4px 16px 6px}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:10px;min-height:44px;padding:0 10px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+button.main{background:var(--ink);color:var(--bg);padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div id="app">
+<style>
+header{display:flex;align-items:center;margin:0 -10px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#lv,#day{color:var(--soft)}
+#lv[aria-pressed=true],#day[aria-pressed=true]{color:var(--ink);font-weight:500}
+#sound{margin-left:auto;width:44px;padding:0;display:grid;place-items:center;color:var(--soft)}
+#card{display:flex;gap:3px;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+#card i{flex:0 1 0;transition:flex-grow .5s ease-out}
+</style>
+<h1>Loose Ends</h1>
+<header><button id="lv" aria-haspopup="dialog">Level 1</button><button id="day" aria-pressed="false">Daily</button>
+<button id="sound"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path id="wave" d="M17 9q2.4 3 0 6"/></svg></button></header>
+<div id="card" role="img" aria-label="Your ribbon of color runs"></div>
+<style>
+#stage{flex:1;position:relative;min-height:0;margin:6px -16px 0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#fit{position:absolute;right:12px;bottom:4px;background:var(--bg);border:1px solid var(--line)}
+#coach{height:44px;flex:none;display:grid;place-items:center;margin:4px 0 0;text-align:center;text-wrap:balance;color:var(--soft)}
+footer{display:flex;justify-content:space-between;margin:0 -10px;color:var(--soft)}
+[hidden]{display:none!important}
+#win{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:16px;animation:in .6s ease-out}
+@keyframes in{from{opacity:0}}
+#win h2{font-size:36px;line-height:1.05;margin:0;font-weight:500}
+#win p{margin:0;color:var(--soft);max-width:30ch}
+#win div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+dialog{background:var(--bg);color:var(--ink);border:0;border-radius:18px;width:min(520px,calc(100vw - 24px));max-height:82vh;padding:16px;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column;gap:10px}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 4px;font-size:20px;font-weight:500}
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow-y:auto}
+#grid button{height:54px;padding:0;line-height:1.15}
+#grid small{display:block;height:15px;font-size:13px;color:var(--soft)}
+#grid [aria-pressed=true]{background:var(--line);font-weight:500}
+</style>
+<div id="stage"><canvas id="cv" tabindex="0" role="application" aria-label="Puzzle board. Left and right arrow keys pick a vine, Enter sends it. Plus and minus zoom."></canvas>
+<button id="fit" hidden>Fit board</button>
+<section id="win" hidden><h2 id="verdict"></h2><p id="note"></p><div><button id="again">Play again</button><button id="copy">Copy result</button><button id="next" class="main">Next level</button></div></section></div>
+<p id="coach"></p>
+<footer><button id="hint">Hint</button><button id="restart">Restart</button></footer>
+<dialog id="dlg" aria-label="Choose a level"><h2>Choose a level</h2><div id="grid"></div><button id="close">Close</button></dialog>
+</div>
+<script>
+// ===== Puzzle engine: seeded generator + exact-ish par solver =====
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0]; // up right down left
+function rngFrom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const SHAPES = {
+  rect: () => true,
+  round: (x, y) => x * x + y * y <= 1.06,
+  diamond: (x, y) => Math.abs(x) + Math.abs(y) <= 1.12,
+  heart: (x, y) => { const X = x * 1.18, Y = -y * 1.18 + 0.12, q = X * X + Y * Y - 1; return q * q * q - X * X * Y * Y * Y <= 0.02; },
+  ring: (x, y) => { const d = x * x + y * y; return d <= 1.06 && d >= 0.13; },
+  plus: (x, y) => Math.abs(x) < 0.46 || Math.abs(y) < 0.46,
+  hourglass: (x, y) => Math.abs(x) <= 0.3 + 0.75 * Math.abs(y),
+};
+// The straight way out from a head.
+function trace(b, c, d) {
+  const cells = []; let x = c % b.w + DX[d], y = ((c / b.w) | 0) + DY[d];
+  for (; x >= 0 && y >= 0 && x < b.w && y < b.h; x += DX[d], y += DY[d]) cells.push(y * b.w + x);
+  return { cells, out: d };
+}
+function generate(cfg, rnd) {
+  const { w, h } = cfg, n = w * h;
+  const b = { w, h, mask: new Uint8Array(n), cords: [] };
+  const f = SHAPES[cfg.shape || 'rect'];
+  for (let i = 0; i < n; i++) {
+    const x = ((i % w) + .5) / w * 2 - 1, y = (((i / w) | 0) + .5) / h * 2 - 1;
+    b.mask[i] = f(x, y) ? 1 : 0;
+  }
+  // Cords are laid in reverse removal order: each new one has a clear run past those already down.
+  const occ = new Int16Array(n).fill(-1), free = i => b.mask[i] && occ[i] < 0;
+  const nb = (i, d) => { const x = i % w + DX[d], y = ((i / w) | 0) + DY[d]; return x < 0 || y < 0 || x >= w || y >= h ? -1 : y * w + x; };
+  const cords = b.cords, spots = [];
+  for (let c = 0; c < n; c++) if (free(c)) for (let d = 0; d < 4; d++) {
+    const back = nb(c, (d + 2) % 4), t = back >= 0 && free(back) && trace(b, c, d);
+    if (!t || t.cells.includes(back)) continue;
+    const x = ((c % w) + .5) / w * 2 - 1, y = (((c / w) | 0) + .5) / h * 2 - 1;
+    // work from the middle out, and favour long runs so vines cross each other
+    spots.push({ c, d, back, t, base: x * x + y * y - t.cells.length / Math.max(w, h) * .7 });
+  }
+  let open = spots;
+  for (;;) {
+    open = open.filter(p => free(p.c) && free(p.back) && !p.t.cells.some(i => occ[i] >= 0));
+    const cand = open.map(p => [p.base + rnd() * .9, p.c, p.d, p.back, p.t]);
+    if (!cand.length || cords.length >= 220) break;
+    cand.sort((p, q) => p[0] - q[0]);
+    const [, c, d, back, t] = cand[0], ray = new Set(t.cells), body = [c, back];
+    occ[c] = occ[back] = cords.length;
+    const want = 3 + ((rnd() ** 1.5 * (cfg.maxLen || 12)) | 0);
+    let dir = (d + 2) % 4;
+    while (body.length < want) {
+      const last = body[body.length - 1];
+      const opts = [0, 1, 2, 3].filter(k => { const j = nb(last, k); return j >= 0 && free(j) && !ray.has(j); });
+      if (!opts.length) break;
+      dir = opts.includes(dir) && rnd() < .55 ? dir : opts[(rnd() * opts.length) | 0];
+      const j = nb(last, dir); body.push(j); occ[j] = cords.length;
+    }
+    cords.push({ body, dir: d, ray: t.cells, out: t.out });
+  }
+  // Fill gaps by growing tails where that cannot break the known removal order.
+  for (let moved = true; moved;) {
+    moved = false;
+    for (let i = 0; i < cords.length; i++) {
+      const c = cords[i]; if (c.body.length > (cfg.maxLen || 12) + 5) continue;
+      const last = c.body[c.body.length - 1];
+      for (let k = 0; k < 4; k++) {
+        const j = nb(last, k);
+        if (j < 0 || !free(j)) continue;
+        let ok = true;
+        for (let m = i; m < cords.length && ok; m++) if (cords[m].ray.includes(j)) ok = false;
+        if (ok) { c.body.push(j); occ[j] = i; moved = true; break; }
+      }
+    }
+  }
+  b.occ = occ;
+  cords.forEach((c, i) => { c.id = i; c.deps = [...new Set(c.ray.map(j => occ[j]).filter(k => k >= 0))]; });
+  return b;
+}
+// ----- par: fewest colour runs that clear the board -----
+// Taking every free cord of a colour never hurts, so a state is just "what is left".
+function prep(cords, colours) {
+  const W = Math.ceil(cords.length / 32), deps = cords.map(c => { const m = new Int32Array(W); for (const k of c.deps) m[k >> 5] |= 1 << (k & 31); return m; });
+  const by = Array.from({ length: colours }, (_, k) => cords.filter(c => c.col === k).map(c => c.id));
+  return { W, deps, by };
+}
+function sweep(P, from, col) {
+  const s = Int32Array.from(from), { W, deps } = P; let got = 0, wait = P.by[col].filter(i => s[i >> 5] & (1 << (i & 31)));
+  for (let again = true; again;) {
+    again = false; const rest = [];
+    for (const i of wait) {
+      const m = deps[i]; let ok = true;
+      for (let q = 0; q < W; q++) if (m[q] & s[q]) { ok = false; break; }
+      if (ok) { s[i >> 5] &= ~(1 << (i & 31)); got++; again = true; } else rest.push(i);
+    }
+    wait = rest;
+  }
+  return got ? [s, got] : null;
+}
+function full(P, ids) { const s = new Int32Array(P.W); for (const i of ids) s[i >> 5] |= 1 << (i & 31); return s; }
+function solve(cords, colours, cap, start) {
+  const P = prep(cords, colours), all = start ? [...start] : cords.map(c => c.id);
+  if (!all.length) return { runs: 0, first: -1, exact: true };
+  let level = [{ s: full(P, all), n: 0, first: -1, last: -1 }], exact = true;
+  for (let runs = 1; runs < 200; runs++) {
+    const seen = new Set(), next = [];
+    for (const u of level) for (let c = 0; c < colours; c++) {
+      if (c === u.last) continue;
+      const r = sweep(P, u.s, c); if (!r) continue;
+      const n = u.n + r[1], first = u.first < 0 ? c : u.first;
+      if (n === all.length) return { runs, first, exact };
+      const k = r[0].join(); if (!seen.has(k)) { seen.add(k); next.push({ s: r[0], n, first, last: c }); }
+    }
+    if (!next.length) return null;
+    if (next.length > cap) { exact = false; next.sort((p, q) => q.n - p.n); next.length = cap; }
+    level = next;
+  }
+  return null;
+}
+// ===== Sound: recorded bells and a slow recorded piece, so the phone only has to play them back =====
+const TONE = n => 110 * 2 ** ((((n / 5) | 0) * 12 + [0, 2, 4, 7, 9][n % 5]) / 12); // A major pentatonic from A2
+const BELLS = [110, 164.81, 220, 329.63, 440, 659.26, 880], SLOT = 8, PIECE = 96; // bells.mp3 holds one bell every 8 s; music.mp3 is 96 s plus its fading tail
+const grab = async name => { const r = await fetch(name); if (!r.ok) throw Error(name); return new OfflineAudioContext(2, 1, 48000).decodeAudioData(await r.arrayBuffer()); };
+function makeSound(ctx, bank, piece) {
+  const out = ctx.createGain(), bed = ctx.createGain(); bed.gain.value = 0; bed.connect(out); out.connect(ctx.destination);
+  const ringing = []; let on = false, next = 0, timer, starts;
+  const find = buf => { // where each strike really begins, since decoders pad the front differently
+    const x = buf.getChannelData(0), sr = buf.sampleRate;
+    return BELLS.map((_, i) => { let p = Math.round((i * SLOT + .1) * sr); const end = p + sr * .4; while (p < end && Math.abs(x[p]) < .004) p++; return p / sr; });
+  };
+  return {
+    out,
+    strike(f, v = .2, when = 0, ring = 1, pan = 0) {
+      const buf = bank(); if (!buf) return; starts ||= find(buf);
+      let k = 0; BELLS.forEach((q, i) => { if (Math.abs(Math.log(q / f)) < Math.abs(Math.log(BELLS[k] / f))) k = i; });
+      const t = ctx.currentTime + when, src = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), rate = f / BELLS[k];
+      src.buffer = buf; src.playbackRate.value = rate; p.pan.value = pan;
+      // many bells at once each give a little ground, so a fast run stays round instead of loud
+      const busy = ringing.filter(r => ctx.currentTime - r.t < 1.5).length; g.gain.setValueAtTime(v * 1.5 / Math.sqrt(1 + busy * .35), t);
+      if (ring < .5) g.gain.setTargetAtTime(0, t + .03, ring * .8);
+      src.connect(g); g.connect(p); p.connect(out); src.start(t, starts[k], 7.5);
+      ringing.push({ g, t }); if (ringing.length > 14) ringing.shift().g.gain.setTargetAtTime(0, ctx.currentTime, .5);
+    },
+    ambience(want) {
+      if (want === on) return; on = want; bed.gain.setTargetAtTime(want ? .4 : 0, ctx.currentTime, want ? 2 : .4);
+      clearInterval(timer); if (!want) return;
+      const feed = () => { // each pass begins as the last one's tail is still fading
+        const buf = piece(); if (!buf || ctx.currentTime < next - 5) return;
+        const src = ctx.createBufferSource(); src.buffer = buf; next = Math.max(next, ctx.currentTime + .1); src.connect(bed); src.start(next); next += PIECE;
+      };
+      feed(); timer = setInterval(feed, 1000);
+    },
+  };
+}
+function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+const INTRO = [ // runs: how many color runs the board is woven from
+  { w: 5, h: 6, colours: 1, runs: 1, maxLen: 5 },
+  { w: 7, h: 9, colours: 2, runs: 2, maxLen: 8 },
+  { w: 9, h: 12, colours: 2, runs: 3, maxLen: 10 },
+  { w: 11, h: 15, colours: 3, runs: 3, maxLen: 12 },
+  { w: 13, h: 18, colours: 3, runs: 3, maxLen: 14 },
+  { w: 13, h: 18, colours: 3, runs: 4, maxLen: 9 },
+  { w: 15, h: 22, colours: 3, runs: 4, maxLen: 16 },
+  { w: 17, h: 19, colours: 3, runs: 4, maxLen: 12, shape: 'heart' },
+  { w: 15, h: 22, colours: 4, runs: 4, maxLen: 10 },
+  { w: 17, h: 26, colours: 4, runs: 5, maxLen: 10 },
+];
+function levelConfig(n) {
+  if (n <= INTRO.length) return INTRO[n - 1];
+  const k = n - INTRO.length - 1, big = Math.min(3, (k / 8) | 0), w = 17 + big;
+  const shape = ['rect', 'round', 'rect', 'heart', 'rect', 'ring', 'rect', 'diamond'][k % 8];
+  return { w, h: Math.round(w * (shape === 'heart' ? 1.2 : 1.55)), shape, colours: 4, runs: [4, 5, 4, 5, 6][k % 5], maxLen: 8 + (k % 3) * 4 };
+}
+// Color a board by unravelling it: follow each vine to the ones it just freed, and keep one color
+// for a long stretch. So a color comes away as a chain, each vine opening the next.
+function weave(b, cfg, rnd) {
+  const { cords } = b, need = cords.map(c => c.deps.length), frees = cords.map(() => []), order = [];
+  cords.forEach(c => c.deps.forEach(k => frees[k].push(c.id)));
+  const ready = cords.filter(c => !need[c.id]).map(c => c.id);
+  while (ready.length) {
+    const at = rnd() < .8 ? ready.length - 1 : (rnd() * ready.length) | 0, i = ready.splice(at, 1)[0]; order.push(i);
+    for (const k of frees[i]) if (!--need[k]) ready.push(k);
+  }
+  const seq = []; for (let q = 0; q < cfg.runs; q++) { let c; if (q < cfg.colours) c = q; else do c = (rnd() * cfg.colours) | 0; while (c === seq[q - 1]); seq.push(c); }
+  order.forEach((id, p) => cords[id].col = seq[Math.min(cfg.runs - 1, (p / order.length * cfg.runs) | 0)]);
+}
+function build(seedText, cfg) {
+  let best = null;
+  for (let t = 0; t < 6; t++) {
+    const rnd = rngFrom(hash(seedText + '#' + t)), b = generate(cfg, rnd); if (b.cords.length < 4) continue;
+    for (let q = 0; q < 4; q++) {
+      weave(b, cfg, rnd); const p = solve(b.cords, cfg.colours, 1200);
+      const score = p.runs * 3 - b.cords.filter(c => !c.deps.length).length / b.cords.length * 6;
+      if (!best || score > best.score) best = { score, b, cols: b.cords.map(c => c.col), par: p.runs };
+    }
+  }
+  best.b.cords.forEach((c, i) => c.col = best.cols[i]);
+  best.b.par = best.par; best.b.colours = cfg.colours; return best.b;
+}
+{
+const $ = id => document.getElementById(id), cv = $('cv');
+let g = cv.getContext('2d');
+// canvas needs real colors, so read them off an element, again whenever the theme changes
+let COL, INK, BG, SOFT, FAINT;
+const probe = document.createElement('i'); document.body.append(probe);
+const tint = v => { probe.style.color = 'var(' + v + ')'; return getComputedStyle(probe).color; };
+const colors = () => { COL = [0, 1, 2, 3].map(i => tint('--c' + i)); INK = tint('--ink'); BG = tint('--bg'); SOFT = tint('--soft'); FAINT = tint('--line'); };
+colors();
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, LEVELS = 100;
+const store = { level: 1, best4: {}, daily4: {}, snd: 0 };
+try { Object.assign(store, JSON.parse(localStorage.getItem('looseends') || '{}')); } catch (e) {}
+if (store.mute) store.snd = 2; delete store.mute;
+const save = () => { try { localStorage.setItem('looseends', JSON.stringify(store)); } catch (e) {} };
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const COACH = {
+  1: 'Tap a vine with a clear path to the edge.',
+  2: 'Stay with one color and it keeps opening up.',
+  3: 'Hold a vine to see its path.',
+  5: 'Pinch to look closer.' };
+let b, left, runs, daily = false, day = today(), anims = [], view = { z: 1, x: 0, y: 0 }, held = null, focus = -1, hinted = -1, geo, done, raf = 0;
+
+const curCol = () => runs.length ? runs[runs.length - 1].c : -1;
+
+function load(state) {
+  if (daily) day = state?.day || today();
+  b = daily ? build('daily' + day, { w: 17, h: 26, colours: 4, maxLen: 10, runs: 5, shape: ['rect', 'round', 'rect', 'rect'][hash(day) % 4] }) : build('level' + store.level, levelConfig(store.level));
+  left = new Set(state?.left || b.cords.map(c => c.id)); runs = state?.runs || [];
+  anims = []; stamp = ''; held = null; view = { z: 1, x: 0, y: 0 }; focus = hinted = -1; done = false;
+  $('win').hidden = true; $('hint').disabled = false;
+  $('lv').textContent = 'Level ' + store.level; $('lv').setAttribute('aria-pressed', !daily); $('day').setAttribute('aria-pressed', daily);
+  $('coach').textContent = daily ? 'Today\u2019s board, the same for everyone.' : COACH[store.level] || '';
+  hud(); size();
+  if (!left.size) finish();
+}
+// The ribbon fills as vines leave. Staying on a color makes one long band.
+function hud() {
+  const box = $('card'), n = b.cords.length;
+  while (box.children.length > runs.length) box.lastChild.remove();
+  runs.forEach((r, i) => { const e = box.children[i] || box.appendChild(document.createElement('i')); e.style.background = 'var(--c' + r.c + ')'; e.offsetWidth; e.style.flexGrow = r.n / n; });
+}
+// ----- geometry and drawing -----
+function size() {
+  const r = $('stage').getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1);
+  cv.width = r.width * dpr; cv.height = r.height * dpr; geo = { dpr, W: r.width, H: r.height }; place();
+}
+// Fit the board, then apply zoom and pan, never letting it wander off screen.
+function place() {
+  const { W, H } = geo, fit = Math.min((W - 12) / b.w, (H - 6) / b.h, 44), most = Math.max(1, 52 / fit);
+  view.z = Math.max(1, Math.min(most, view.z));
+  const s = fit * view.z, bw = s * b.w, bh = s * b.h, lim = (v, span, room) => { const k = Math.max(0, (span - room) / 2 + 14); return span <= room ? 0 : Math.max(-k, Math.min(k, v)); };
+  view.x = lim(view.x, bw, W); view.y = lim(view.y, bh, H);
+  Object.assign(geo, { s, x: (W - bw) / 2 + view.x, y: (H - bh) / 2 + view.y });
+  $('fit').hidden = view.z < 1.02 || done; draw();
+}
+function zoom(k, cx, cy) { // keep the point under the fingers where it is
+  const u = (cx - geo.x) / geo.s, v = (cy - geo.y) / geo.s, z = view.z; view.z *= k; place();
+  if (view.z === z) return;
+  view.x += cx - (geo.x + u * geo.s); view.y += cy - (geo.y + v * geo.s); place();
+}
+const pt = i => [geo.x + (i % b.w + .5) * geo.s, geo.y + (((i / b.w) | 0) + .5) * geo.s];
+const ease = t => t * t * (1.6 - .6 * t);
+function track(c) { // tail to head, then the way out, then on past the screen edge
+  const p = [...c.body].reverse().map(pt).concat(c.ray.map(pt)), extra = c.body.length + 3 + Math.ceil(Math.max(0, geo.x, geo.y) / geo.s);
+  let [x, y] = p[p.length - 1];
+  for (let i = 0; i < extra; i++) p.push([x += DX[c.out] * geo.s, y += DY[c.out] * geo.s]);
+  return p;
+}
+function slice(p, a, z) {
+  const at = t => { const i = Math.min(p.length - 2, Math.floor(t)), f = t - i; return [p[i][0] + (p[i + 1][0] - p[i][0]) * f, p[i][1] + (p[i + 1][1] - p[i][1]) * f]; };
+  const out = [at(a)];
+  for (let i = Math.floor(a) + 1; i < z; i++) out.push(p[i]);
+  out.push(at(z)); return out;
+}
+// Bend a path softly, returning closely spaced points so leaves can sit along it.
+function bend(p) {
+  const o = [p[0]], len = (a, z) => Math.hypot(z[0] - a[0], z[1] - a[1]);
+  for (let i = 1; i < p.length - 1; i++) {
+    const a = p[i - 1], c = p[i], z = p[i + 1], la = len(a, c), lz = len(c, z);
+    if (la < .01 || lz < .01) continue;
+    if (Math.abs((c[0] - a[0]) * (z[1] - c[1]) - (c[1] - a[1]) * (z[0] - c[0])) < .01) { o.push(c); continue; }
+    const r = Math.min(geo.s * .42, la / 2, lz / 2), A = [c[0] + (a[0] - c[0]) * r / la, c[1] + (a[1] - c[1]) * r / la], Z = [c[0] + (z[0] - c[0]) * r / lz, c[1] + (z[1] - c[1]) * r / lz];
+    for (let t = 0; t <= 1; t += .2) o.push([(1 - t) ** 2 * A[0] + 2 * t * (1 - t) * c[0] + t * t * Z[0], (1 - t) ** 2 * A[1] + 2 * t * (1 - t) * c[1] + t * t * Z[1]]);
+  }
+  o.push(p[p.length - 1]); return o;
+}
+function line(q, w, col, dy = 0) {
+  g.beginPath(); q.forEach(([x, y], i) => i ? g.lineTo(x, y + dy) : g.moveTo(x, y + dy));
+  g.lineWidth = w; g.strokeStyle = col; g.lineCap = g.lineJoin = 'round'; g.stroke();
+}
+// A pointed leaf: base at (x, y), tip along angle a.
+function leaf(x, y, a, len, wide, col, rib) {
+  const c = Math.cos(a), n = Math.sin(a), P = (u, v) => [x + c * u - n * v, y + n * u + c * v];
+  g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(...P(len * .12, -wide * 1.25), ...P(len * .62, -wide), ...P(len, 0)); g.bezierCurveTo(...P(len * .62, wide), ...P(len * .12, wide * 1.25), x, y);
+  g.fillStyle = col; g.fill();
+  if (rib) { g.beginPath(); g.moveTo(x, y); g.lineTo(...P(len * .74, 0)); g.lineWidth = Math.max(1, geo.s * .035); g.strokeStyle = rib; g.stroke(); }
+}
+// One fine line and a leaf. The mark at the tail differs by color, so color is never the only cue.
+function cord(c, a, dim, lift) {
+  const s = geo.s, q = bend(slice(track(c), a, a + c.body.length - 1)), col = COL[c.col], e = q[q.length - 1], w = Math.max(1.8, s * .13), [tx, ty] = q[0];
+  let b4 = q[0]; for (let i = q.length - 2; i >= 0; i--) if (Math.hypot(e[0] - q[i][0], e[1] - q[i][1]) > s * .12) { b4 = q[i]; break; }
+  const dir = Math.atan2(e[1] - b4[1], e[0] - b4[0]), hx = e[0] - Math.cos(dir) * s * .32, hy = e[1] - Math.sin(dir) * s * .32;
+  g.globalAlpha = dim ? .16 : 1;
+  if (lift || c.id === focus || c.id === hinted) { g.globalAlpha = .22; line(q, s * .72, col); g.globalAlpha = 1; }
+  line(q, w, col); leaf(hx, hy, dir, s * .76, s * .3, col);
+  g.fillStyle = col; g.strokeStyle = col; g.lineWidth = w * .8; g.beginPath();
+  if (c.col === 1) { g.arc(tx, ty, s * .15, 0, 7); g.fill(); }
+  else if (c.col === 2) { g.arc(tx, ty, s * .15, 0, 7); g.fillStyle = BG; g.fill(); g.stroke(); }
+  else if (c.col === 3) { const t = Math.atan2(q[1][1] - ty, q[1][0] - tx) + 1.5708, x = Math.cos(t) * s * .2, y = Math.sin(t) * s * .2; g.moveTo(tx - x, ty - y); g.lineTo(tx + x, ty + y); g.stroke(); }
+  g.globalAlpha = 1;
+}
+const still = document.createElement('canvas'), live = g; let stamp = '';
+function paintStill(moving) {
+  const { s, dpr } = geo; still.width = cv.width; still.height = cv.height; g = still.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = FAINT;
+  for (let i = 0; i < b.mask.length; i++) if (b.mask[i] && !left.has(b.occ[i])) { const [x, y] = pt(i); g.beginPath(); g.arc(x, y, Math.max(.9, s * .045), 0, 7); g.fill(); }
+  for (const id of left) if (!moving.has(id)) cord(b.cords[id], 0, held?.show && held.c.id !== id && !held.block.has(id));
+  g = live;
+}
+function draw() {
+  const { s, dpr, W, H } = geo; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!done || anims.length) {
+    const moving = new Set(anims.map(a => a.c.id)), now = [store.level, daily, geo.x, geo.y, s, INK, cv.width, cv.height, focus, hinted, held?.show ? held.c.id : -1, [...left].filter(i => !moving.has(i))].join();
+    if (now !== stamp) { stamp = now; paintStill(moving); }
+    g.drawImage(still, 0, 0, W, H);
+    if (held?.show) {
+      const p = [pt(held.c.body[0]), ...held.c.ray.map(pt)], l = p[p.length - 1]; p.push([l[0] + DX[held.c.out] * s, l[1] + DY[held.c.out] * s]);
+      g.setLineDash([s * .1, s * .28]); line(p, s * .1, INK); g.setLineDash([]); cord(held.c, 0);
+    }
+    for (const a of anims) cord(a.c, a.pos);
+  }
+  if (held && !held.show && !held.off && left.has(held.c?.id)) cord(held.c, 0, false, true);
+}
+function tick(now) {
+  raf = 0;
+  anims = anims.filter(a => {
+    a.t0 ??= now; const t = Math.min(1, (now - a.t0) / a.ms);
+    a.pos = a.bump ? Math.sin(t * Math.PI) * a.dist : ease(t) * a.dist;
+    return t < 1;
+  });
+  draw(); if (!left.size && !done && !anims.length) finish(); if (anims.length) raf ||= requestAnimationFrame(tick);
+}
+const go = () => { raf ||= requestAnimationFrame(tick); };
+// ----- sound -----
+let ac, bells, bank, piece;
+grab('bells.mp3').then(x => bank = x).catch(() => {});
+const fetchPiece = () => { fetchPiece.p ||= grab('music.mp3').then(x => piece = x).catch(() => {}); };
+setTimeout(() => { if (store.snd === 0) fetchPiece(); }, 1200);
+function ring(f, v, when, len, pan) {
+  if (store.snd === 2) return;
+  try {
+    if (!ac) { ac = new AudioContext(); bells = makeSound(ac, () => bank, () => piece); }
+    if (ac.state !== 'running') ac.resume();
+    if (store.snd === 0) fetchPiece(); bells.ambience(store.snd === 0); bells.strike(f, v, when, len, pan);
+  } catch (e) {}
+}
+// Each color starts from its own bell; a longer run climbs the scale, then drifts back down.
+const HOME = [5, 7, 6, 8];
+function chime(c, n) {
+  const k = (n - 1) % 12, step = HOME[c.col] + (k < 7 ? k : 12 - k), pan = ((c.body[0] % b.w) / (b.w - 1) - .5) * .7;
+  if (n === 1) ring(TONE(HOME[c.col] - 5), .16, 0, 1.3, 0); // a low bowl under every new color
+  ring(TONE(step), .2, n === 1 ? .07 : 0, 1, pan);
+}
+// ----- play -----
+const blockers = c => c.deps.filter(k => left.has(k));
+function send(c) {
+  if (done || !left.has(c.id) || anims.some(a => a.c === c)) return;
+  hinted = -1;
+  const stop = blockers(c);
+  if (stop.length) {
+    const i = c.ray.findIndex(q => left.has(b.occ[q])); ring(TONE(0), .1, 0, .14, 0);
+    if (!calm) anims.push({ c, bump: true, dist: Math.max(.2, i + .15), ms: 240 + Math.min(i, 8) * 45 });
+  } else {
+    left.delete(c.id);
+    if (curCol() === c.col) runs[runs.length - 1].n++; else runs.push({ c: c.col, n: 1 });
+    chime(c, runs[runs.length - 1].n); if (!COACH[store.level] || daily || left.size < b.cords.length - 3) $('coach').textContent = '';
+    const dist = track(c).length - c.body.length;
+    if (!calm) anims.push({ c, dist, ms: Math.min(1400, 420 + dist * 26), pos: 0 });
+  }
+  hud(); go();
+}
+function finish() {
+  done = true; const s = runs.length, rec = daily ? store.daily4 : store.best4, key = daily ? day : store.level;
+  rec[key] = Math.min(s, rec[key] || 1e9); save(); hud(); draw();
+  $('verdict').textContent = 'Untangled';
+  $('note').textContent = s <= b.par ? (s === 1 ? 'One long run.' : s + ' runs of color, the smoothest it can go.') : s + ' runs of color.';
+  $('next').hidden = daily; $('copy').hidden = !daily; $('hint').disabled = true; $('coach').textContent = '';
+  $('win').hidden = false; $('fit').hidden = true; (s <= b.par ? [0, 3, 5, 7, 10, 12] : [0, 3, 5, 7]).forEach((n, i) => ring(TONE(n), .15, .35 + i * .32, 1.5, (i % 2 - .5) * .5));
+}
+// ----- input -----
+function hit(e) {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = geo.s * .85;
+  for (const id of left) for (const q of b.cords[id].body) { const [a, z] = pt(q), d = Math.hypot(a - x, z - y); if (d < bd) { bd = d; best = b.cords[id]; } }
+  return best;
+}
+// One finger taps, holds to preview, or drags once zoomed in. Two fingers zoom.
+const pts = new Map(); let pinch = null;
+const spot = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const drop = () => { if (held) clearTimeout(held.timer); held = null; };
+cv.onpointerdown = e => {
+  if (done) return; try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  pts.set(e.pointerId, spot(e)); focus = -1;
+  if (pts.size > 1) { drop(); const [p, q] = [...pts.values()]; pinch = { d: Math.hypot(p[0] - q[0], p[1] - q[1]), x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2 }; return draw(); }
+  const c = hit(e), h = held = { c, at: spot(e), vx: view.x, vy: view.y, block: new Set(c ? blockers(c) : []) };
+  if (c) h.timer = setTimeout(() => { if (held === h && !h.off) { h.show = true; draw(); } }, 300);
+  draw();
+};
+cv.onpointermove = e => {
+  if (!pts.has(e.pointerId)) return; const p = spot(e); pts.set(e.pointerId, p);
+  if (pinch && pts.size > 1) {
+    const [a, z] = [...pts.values()], d = Math.hypot(a[0] - z[0], a[1] - z[1]), x = (a[0] + z[0]) / 2, y = (a[1] + z[1]) / 2;
+    view.x += x - pinch.x; view.y += y - pinch.y; place(); zoom(d / (pinch.d || 1), x, y); pinch = { d, x, y }; return;
+  }
+  const h = held; if (!h || h.show) return; const dx = p[0] - h.at[0], dy = p[1] - h.at[1];
+  if (!h.off && Math.hypot(dx, dy) > 10) { h.off = true; clearTimeout(h.timer); draw(); }
+  if (h.off && view.z > 1) { view.x = h.vx + dx; view.y = h.vy + dy; place(); }
+};
+cv.onpointerup = e => { pts.delete(e.pointerId); if (pinch) { if (!pts.size) pinch = null; return; } const h = held; if (!h) return; drop(); if (h.c && !h.show && !h.off) send(h.c); else draw(); };
+cv.onpointercancel = e => { pts.delete(e.pointerId); if (!pts.size) pinch = null; drop(); draw(); };
+cv.addEventListener('wheel', e => { e.preventDefault(); if (!done) zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018)), ...spot(e)); }, { passive: false });
+$('fit').onclick = () => { view = { z: 1, x: 0, y: 0 }; place(); };
+cv.oncontextmenu = e => e.preventDefault();
+cv.onkeydown = e => {
+  if (e.key === '+' || e.key === '=' || e.key === '-') { zoom(e.key === '-' ? .8 : 1.25, geo.W / 2, geo.H / 2); return; }
+  const ids = [...left]; if (!ids.length) return; const i = ids.indexOf(focus), k = e.key;
+  if (k === 'ArrowRight' || k === 'ArrowLeft') { focus = ids[(i + (k === 'ArrowRight' ? 1 : i < 0 ? 0 : -1) + ids.length) % ids.length]; e.preventDefault(); draw(); }
+  else if ((k === 'Enter' || k === ' ') && i >= 0) { e.preventDefault(); send(b.cords[focus]); }
+};
+$('hint').onclick = () => {
+  if (done || !left.size) return;
+  const free = b.cords.filter(c => left.has(c.id) && !blockers(c).length), cur = curCol();
+  const col = free.some(c => c.col === cur) ? cur : solve(b.cords, b.colours, 300, left).first;
+  hinted = free.find(c => c.col === col).id;
+  draw();
+};
+$('restart').onclick = $('again').onclick = () => load(daily ? { day } : null);
+$('next').onclick = () => { store.level++; save(); load(); };
+$('day').onclick = () => { daily = !daily; load(); };
+$('lv').onclick = () => {
+  const n = Math.max(LEVELS, store.level + 20);
+  $('grid').innerHTML = Array.from({ length: n }, (_, k) => { const i = k + 1, s = store.best4[i]; return '<button data-n="' + i + '" aria-pressed="' + (!daily && i === store.level) + '">' + i + '<small>' + (s ? (s === 1 ? '1 run' : s + ' runs') : '') + '</small></button>'; }).join('');
+  $('dlg').showModal(); $('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
+};
+$('grid').onclick = e => { const x = e.target.closest('button'); if (!x) return; store.level = +x.dataset.n; daily = false; save(); $('dlg').close(); load(); };
+$('close').onclick = () => $('dlg').close();
+$('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
+// the sound button steps through: everything, bells only, silent
+const SND = ['Bells and music', 'Bells only', 'Sound off'];
+const mute = () => { $('sound').setAttribute('aria-pressed', store.snd === 0); $('sound').setAttribute('aria-label', 'Sound: ' + SND[store.snd]); $('wave').setAttribute('d', ['M16.5 9.5q1.8 2.5 0 5M19.5 7q3.6 5 0 10', 'M16.5 9.5q1.8 2.5 0 5', 'M17 9l5 6m0-6l-5 6'][store.snd]); };
+$('sound').onclick = () => {
+  store.snd = (store.snd + 1) % 3; save(); mute(); $('coach').textContent = SND[store.snd];
+  if (bells) { bells.out.gain.setTargetAtTime(store.snd === 2 ? 0 : 1, ac.currentTime, .08); bells.ambience(store.snd === 0); }
+  ring(TONE(5), .2);
+};
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+$('copy').onclick = async () => {
+  const text = 'Loose Ends, ' + day + ': ' + runs.length + ' runs\n' + runs.map(r => ['\ud83d\udfe0', '\ud83d\udd34', '\ud83d\udfe2', '\ud83d\udd35'][r.c].repeat(Math.max(1, Math.round(r.n / 6)))).join('');
+  try { await navigator.clipboard.writeText(text.trim()); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy result', 1500); } catch (e) { $('note').textContent = text; }
+};
+const ro = new ResizeObserver(() => b && size()); ro.observe($('stage'));
+const retint = () => { colors(); if (b) draw(); };
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', retint);
+const mo = new MutationObserver(retint); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+document.fonts?.ready.then(() => b && draw());
+const boot = d => { mute(); if (d?.left && d.v === 4) { daily = d.daily; store.level = d.level; load(d); } else load(); };
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ v: 4, daily, day, level: store.level, left: [...left], runs }));
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
+</script></body></html>
