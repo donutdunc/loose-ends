@@ -56,7 +56,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 footer{display:flex;align-items:center;justify-content:space-between;margin:0 -10px;color:var(--soft)}
 [hidden]{display:none!important}
 #win{position:absolute;inset:0;display:grid;align-content:end;justify-items:center;gap:12px;text-align:center;padding:0 0 15%;pointer-events:none;animation:in .9s .7s ease-out backwards}
-#win::before{content:'';position:absolute;inset:auto -16px 0;height:62%;background:radial-gradient(closest-side at 50% 58%,color-mix(in srgb,var(--bg) 88%,transparent),color-mix(in srgb,var(--bg) 55%,transparent) 55%,transparent)}
+#win::before{content:'';position:absolute;inset:auto -16px 0;height:62%;background:radial-gradient(closest-side at 50% 58%,color-mix(in srgb,var(--bg) 88%,transparent),color-mix(in srgb,var(--bg) 55%,transparent) 55%,transparent);animation:in 1.2s var(--wait,0s) ease-out backwards}
 #win>*{position:relative}#win.late{animation:in 1.6s 18.5s ease-out backwards}#win.late button{animation:late 18.5s step-end}@keyframes late{from{visibility:hidden}}
 @keyframes in{from{opacity:0}}
 .over footer{visibility:hidden}.over header #day,.over header #sound{color:var(--ink)}
@@ -471,7 +471,7 @@ function regrow() { // redo the maps from the order the vines left in
 }
 let since = null;
 function settle(now) { // once the board is clear, a little color comes up and the light passes over once
-  const want = left.size ? 0 : runs.length <= b.par ? 2.6 : 1; glow += (want - glow) * .018; if (Math.abs(want - glow) < .004) glow = want;
+  const want = left.size ? 0 : dim ? .22 : runs.length <= b.par ? 2.6 : 1; glow += (want - glow) * (dim ? .06 : .035); if (Math.abs(want - glow) < .004) glow = want;
   if (!done || calm) { since = null; sweep = null; if (calm) glow = want; } else { since ??= now; const t = Math.min(1, (now - since) / 7000); sweep = 1.57 * (1 - Math.cos(t * Math.PI * 2)) / 2; }
   paint(); return glow !== want || (done && !calm && now - since < 7000);
 }
@@ -752,7 +752,17 @@ function coda() {
     t += 1.6; bass('D', .62, t); [54, 57, 62, 66, 69, 74, 78, 81].forEach(m => strike('grand', m, .27, t)); [74, 81, 86].forEach(m => strike('vibes', m, .4, t)); strike('bigharp', 90, .26, t); strike('vibes', 90, .2, t + .5);
   });
 }
-let show = 0;
+let show = 0, dim = false;
+function rerun() { // each color's vines run again as its phrase is replayed
+  clearInterval(show); dim = false; if (calm) return; dim = true; const t0 = performance.now(), mine = board(), n = Math.min(8, runs.length), step = pace(n), from = runs.length - n, lit = runs.length <= b.par, plan = []; let at = 0;
+  runs.forEach((q, i) => { for (let j = 0; j < q.n; j++) if (i >= from) plan.push([.5 + (i - from + j / q.n) * step, b.cords[gone[at + j]], !j]); at += q.n; });
+  const life = plan.length > 40 ? 800 : 1000;
+  show = setInterval(() => {
+    if (!done || board() !== mine) { dim = false; return clearInterval(show); } const t = (performance.now() - t0) / 1000; let on = false;
+    while (plan.length && plan[0][0] <= t) { const [, c, first] = plan.shift(), dist = track(c).length - c.body.length; wisps.push({ c, t0: performance.now(), ms: Math.min(850, 380 + dist * 16), dist, life, f: lit ? 2.3 : 1.7, seed: c.id * 1.7 }); on = true; }
+    while (wisps.length > 16) wisps.shift(); if (on) go(); if (t > .5 + (n - .4) * step) { dim = false; glow = Math.max(glow, lit ? 1.5 : .5); go(); if (!plan.length) clearInterval(show); }
+  }, 16);
+}
 function lights() { // the vines run again, in the order they left, on the beat
   clearInterval(show); if (calm) return; const t0 = performance.now(); let k = 0, last = -1;
   show = setInterval(() => {
@@ -764,8 +774,9 @@ function lights() { // the vines run again, in the order they left, on the beat
 // A blocked vine is not a beat. The song holds where it is: one hushed, damped note from the chord already in the air.
 const hush = () => { if (opus()) return strike('bigharp', 62, .16, 0, 0, .07); const x = { chord: runs.length ? phrase().chord : C.D }; strike('harp', x.chord[3], .2, 0, 0, .07); strike('harp', x.chord[1], .13, .05, 0, .07); };
 const fanfare = () => { if (opus()) return coda(); lift(.5); perform(recap); };
+const pace = n => n > 5 ? .4 : .46;
 function recap() { // the start and the landing of each phrase, in the instrument that played it, over its chord
-  const all = verses().slice(-8), step = all.length > 5 ? .4 : .46, lit = runs.length <= b.par; let t = .5;
+  const all = verses().slice(-8), step = pace(all.length), lit = runs.length <= b.par; let t = .5;
   all.forEach((v, k) => {
     const who = LEAD[v.c], last = k === all.length - 1, pick = [v.notes[0], v.notes[v.len >> 1], v.notes[v.len - 1]].slice(0, Math.min(3, v.len)), grow = .3 + .16 * k / all.length;
     strike('piano', v.chord[0], grow * .8, t); [1, 2, 3].forEach((q, j) => strike('harp', v.chord[q], grow * .38, t + j * .035, (j - 1) * .3));
@@ -801,7 +812,7 @@ function finish() {
   store.ribbon7 ||= {}; if (s === rec[key]) store.ribbon7[daily ? 'd' + day : key] = runs.map(r => [r.c, r.n]); save();
   $('note').hidden = true; $('app').classList.add('over');
   $('next').hidden = daily; $('copy').hidden = !daily; $('hint').disabled = true; $('coach').textContent = '';
-  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('win').hidden = false; $('win').classList.toggle('late', opus()); if (opus()) lights(); $('fit').hidden = true; fanfare();
+  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('win').hidden = false; $('win').classList.toggle('late', opus()); if (opus()) lights(); else rerun(); $('win').style.setProperty('--wait', (opus() ? 18.5 : .9 + Math.min(8, runs.length) * pace(Math.min(8, runs.length)) + .6) + 's'); $('fit').hidden = true; fanfare();
 }
 // ----- input -----
 function hit(e) {
