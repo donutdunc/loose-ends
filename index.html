@@ -304,7 +304,7 @@ if (store.mute || store.snd === 2 || store.kit === 3) store.off = true; delete s
 const save = () => { try { localStorage.setItem('looseends', JSON.stringify(store)); } catch (e) {} };
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const COACH = { 1: 'Tap a vine with a clear way out.', 2: 'Try staying on one color.', 3: 'Hold a vine to see its path.', 6: 'Pinch to zoom.' };
-let b, left, runs, daily = false, day = today(), anims = [], view = { z: 1, x: 0, y: 0 }, held = null, focus = -1, hinted = -1, geo, done, raf = 0;
+let b, left, runs, daily = false, day = today(), anims = [], wisps = [], sighs = [], flow = 0, flowed = 0, view = { z: 1, x: 0, y: 0 }, held = null, focus = -1, hinted = -1, geo, done, raf = 0;
 
 const curCol = () => runs.length ? runs[runs.length - 1].c : -1;
 
@@ -312,7 +312,7 @@ function load(state) {
   if (daily) day = state?.day || today();
   b = daily ? build('daily' + day, { w: 18, h: 27, colours: 4, runs: 4, minLen: 7, maxLen: 20, loops: 3, cross: 16, knots: [[3, 3]] }) : build('level' + store.level, levelConfig(store.level));
   left = new Set(state?.left || b.cords.map(c => c.id)); runs = state?.runs || [];
-  anims = []; stamp = ''; held = null; view = { z: 1, x: 0, y: 0 }; focus = hinted = -1; done = false;
+  anims = []; wisps = []; sighs = []; flow = 0; stamp = ''; held = null; view = { z: 1, x: 0, y: 0 }; focus = hinted = -1; done = false;
   $('win').hidden = true; $('hint').disabled = false;
   $('lv').textContent = 'Level ' + store.level; $('lv').setAttribute('aria-pressed', !daily); $('day').setAttribute('aria-pressed', daily);
   $('coach').textContent = (!daily && COACH[store.level]) || '';
@@ -437,6 +437,43 @@ function line(q, w, col, dy = 0) {
   g.beginPath(); q.forEach(([x, y], i) => i ? g.lineTo(x, y + dy) : g.moveTo(x, y + dy));
   g.lineWidth = w; g.strokeStyle = col; g.lineCap = g.lineJoin = 'round'; g.stroke();
 }
+// ----- light: a vine carries a soft glow, and leaves threads of it hanging in its path that drift apart and fade -----
+// It builds while you keep a flow going and settles when you pause. It is always drawn beneath the vines.
+const every = (q, step) => { const o = [q[0]]; let need = step; for (let i = 1; i < q.length; i++) { let [x, y] = q[i - 1]; const [X, Y] = q[i]; let d = Math.hypot(X - x, Y - y); while (d >= need && d > 0) { x += (X - x) * need / d; y += (Y - y) * need / d; o.push([x, y]); d = Math.hypot(X - x, Y - y); need = step; } need -= d; } o.push(q[q.length - 1]); return o; };
+const across = (q, i) => { const a = q[Math.max(0, i - 1)], z = q[Math.min(q.length - 1, i + 1)], d = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1; return [-(z[1] - a[1]) / d, (z[0] - a[0]) / d]; };
+const pulse = now => flow * Math.exp(-(now - flowed) / 5000), unease = v => { let a = 0, z = 1; for (let i = 0; i < 12; i++) { const m = (a + z) / 2; ease(m) < v ? a = m : z = m; } return a; };
+const halo = (x, y, r, col, a) => { const f = g.createRadialGradient(x, y, 0, x, y, r); const q = rgb(col).map(v => Math.round(v * 255)).join(); for (const [t, v] of [[0, 1], [.25, .62], [.5, .26], [.75, .06], [1, 0]]) f.addColorStop(t, 'rgba(' + q + ',' + v + ')'); g.globalAlpha = a; g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2); };
+let lean = 0; // how long this takes to draw, in ms, smoothed
+function light(now) {
+  const began = Date.now();
+  const s = geo.s, F = pulse(now), night = rgb(BG)[0] < .4, k = night ? 1 : .85; g.save(); g.lineJoin = 'round';
+  for (const a of anims) if (!a.bump && a.t0) {
+    const q = bend(slice(track(a.c), a.pos, a.pos + a.c.body.length - 1)), col = COL[a.c.col], [x, y] = q[q.length - 1];
+    for (let w = 1; w <= 7; w++) { g.globalAlpha = .034 * (.7 + F) * k; line(q, s * (.16 + w * .13), col); }
+    halo(x, y, s * (1.1 + .7 * F), col, (.2 + .2 * F) * k);
+  }
+  const life = 1100 + 1100 * F;
+  wisps = wisps.filter(w => now - w.t0 < w.ms + w.life);
+  for (const w of wisps) {
+    if (w.at !== geo.s + '/' + geo.x + '/' + geo.y) { w.p = track(w.c); } const p = w.p, n = p.length - 1, q = w.at === geo.s + '/' + geo.x + '/' + geo.y ? w.q : (w.at = geo.s + '/' + geo.x + '/' + geo.y, w.q = every(bend(p), s * .11), w.n = w.q.map((_, i) => across(w.q, i)), w.when = null, w.q), N = q.length;
+    const when = w.when?.length === N ? w.when : w.when = q.map((_, i) => unease(Math.min(1, i / (N - 1) * n / w.dist)) * w.ms); g.strokeStyle = COL[w.c.col]; g.lineCap = 'butt';
+    for (let t = lean > 6 ? 0 : -3; t < 2; t++) for (let i = 0; i < N - 1; i += 8) { // three soft layers of haze, then two threads within it. A slow phone drops the haze
+      if (q[i][0] < -s || q[i][1] < -s || q[i][0] > geo.W + s || q[i][1] > geo.H + s) continue;
+      const age = (now - w.t0 - when[i]) / w.life; if (age <= 0 || age >= 1) continue;
+      g.globalAlpha = Math.min(1, age * 9) * (1 - age) ** (t < 0 ? 2.2 : 1.5) * (t < 0 ? .085 : .4) * w.f * k; g.lineWidth = s * (t < 0 ? (.12 - t * .17) * (1 + age * .5) : (t ? .05 : .075) * (1 - age * .4)); g.beginPath();
+      for (let j = i; j <= Math.min(N - 1, i + 8); j++) { const g1 = Math.max(0, (now - w.t0 - when[j]) / w.life), [nx, ny] = w.n[j], d = t < 0 ? 0 : s * (.03 + .3 * g1) * Math.sin(j * .07 + t * 2.6 + w.seed + g1 * (t ? -1.6 : 1.9)); j === i ? g.moveTo(q[j][0] + nx * d, q[j][1] + ny * d - g1 * s * .16) : g.lineTo(q[j][0] + nx * d, q[j][1] + ny * d - g1 * s * .16); }
+      g.stroke();
+    }
+  }
+  // a blocked vine breathes out: a thread of light runs to whatever is in the way, which warms for a moment
+  sighs = sighs.filter(w => now - w.t0 < 1100);
+  for (const w of sighs) {
+    const t = now - w.t0, q = every([w.c.body[0], ...w.c.ray.slice(0, w.i + 1)].map(pt), s * .12), run = 160 + 45 * Math.min(8, w.i), h = Math.min(1, t / run), head = (1 - (1 - h) ** 2) * (q.length - 1), fade = t < run ? 1 : Math.max(0, 1 - (t - run) / 350); g.strokeStyle = COL[w.c.col]; g.lineCap = 'round';
+    for (let i = 0; i < 12; i++) { const a = Math.floor(head - i), z = a - 1; if (z < 0) break; g.globalAlpha = .55 * (1 - i / 12) * fade * k; g.lineWidth = s * .1 * (1 - i / 14); g.beginPath(); g.moveTo(...q[a]); g.lineTo(...q[z]); g.stroke(); }
+    const u = (t - run * .8) / 600, o = b.cords[w.by]; if (u > 0 && u < 1 && left.has(w.by)) { const v = Math.sin(Math.PI * u ** .6) * k, z = bend(slice(track(o), 0, o.body.length - 1)); g.globalAlpha = .045 * v; for (let e = 1; e <= 7; e++) line(z, s * (.16 + e * .13), COL[o.col]); halo(...pt(w.c.ray[w.i]), s * 1.3, COL[o.col], .3 * v); }
+  }
+  g.restore(); lean += (Date.now() - began - lean) * .05;
+}
 // Each color has its own leaf, so color is never the only cue: teardrop, lilac, willow, and one split by its vein.
 // Base at (x, y), tip along angle a. Shapes are half outlines in units of the cell, mirrored; the tip is always the point.
 const LEAF = [
@@ -454,7 +491,9 @@ function leaf(x, y, a, s, k, col) {
 }
 // One fine line and a leaf.
 function cord(c, a, dim, lift) {
-  const s = geo.s, q = bend(slice(track(c), a, a + c.body.length - 1)), col = COL[c.col], e = q[q.length - 1], w = Math.max(1.8, s * .13);
+  let q = bend(slice(track(c), a, a + c.body.length - 1)); const sway = anims.find(m => m.c === c && m.bump);
+  if (sway?.t) { const z = every(q, geo.s * .09), N = z.length - 1, A = geo.s * .13 * Math.exp(-sway.t * 3.4) * Math.sin(sway.t * 27); q = z.map(([x, y], i) => { const [nx, ny] = across(z, i), d = A * Math.sin(Math.PI * i / N) * Math.cos(i * .1 - sway.t * 7); return [x + nx * d, y + ny * d]; }); }
+  const s = geo.s, col = COL[c.col], e = q[q.length - 1], w = Math.max(1.8, s * .13);
   let b4 = q[0]; for (let i = q.length - 2; i >= 0; i--) if (Math.hypot(e[0] - q[i][0], e[1] - q[i][1]) > s * .12) { b4 = q[i]; break; }
   const dir = Math.atan2(e[1] - b4[1], e[0] - b4[0]), hx = e[0] - Math.cos(dir) * s * .32, hy = e[1] - Math.sin(dir) * s * .32;
   g.globalAlpha = dim ? .16 : 1;
@@ -476,6 +515,7 @@ function paintStill(moving) {
 }
 function draw() {
   const { s, dpr, W, H } = geo; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (wisps.length || sighs.length || anims.length) light(performance.now());
   if (!done || anims.length) {
     const moving = new Set(anims.map(a => a.c.id)), now = [store.level, daily, geo.x, geo.y, s, INK, cv.width, cv.height, focus, hinted, held?.show ? held.c.id : -1, [...moving].join('.'), [...left].filter(i => !moving.has(i)).join('.')].join('|');
     if (now !== stamp) { stamp = now; paintStill(moving); }
@@ -496,12 +536,13 @@ function tick(now) {
   const ran = anims;
   anims = anims.filter(a => {
     a.t0 ??= now; const t = Math.min(1, (now - a.t0) / a.ms);
+    a.t = t; if (!a.bump && !a.lit) { a.lit = 1; const f = pulse(now); wisps.push({ c: a.c, t0: now, ms: a.ms, dist: a.dist, life: 1100 + 1100 * f, f: .55 + .6 * f, seed: a.c.id * 1.7 }); if (wisps.length > 7) wisps.shift(); }
     a.pos = a.bump ? Math.sin(t * Math.PI) * a.dist : ease(t) * a.dist;
     return t < 1;
   });
   for (const a of ran) if (!a.bump) press(a.c, anims.includes(a) ? a.pos : 1e9);
   draw(); if (!left.size && !done && !anims.length) finish();
-  if (settle(now) || anims.length) raf ||= requestAnimationFrame(tick);
+  if (settle(now) || anims.length || wisps.length || sighs.length) raf ||= requestAnimationFrame(tick);
 }
 const go = () => { raf ||= requestAnimationFrame(tick); };
 // ----- sound -----
@@ -521,9 +562,8 @@ function strike(k, note, v, when = 0, pan = 0, stop = 0) { // stop: seconds unti
   } catch (e) {}
 }
 const damp = (g, tau) => g.gain.setTargetAtTime(0, ac.currentTime, tau), lift = tau => { while (ringing.length) damp(ringing.shift(), tau); };
-// The board is a small band: each color is an instrument, all in one key. Each instrument has three parts to play,
-// and every level deals a different one to each. The three rotations drift apart, so a full set takes 27 levels to come around.
-// A part picks up wherever its color left off, and every fourth vine the instrument you came from joins in underneath.
+// One song per level. Every vine is the next beat, whatever its color; the color only decides which instrument plays it.
+// So changing color hands the song over, and never stops it. The last four vines always bring it home.
 const C = { D: [50, 62, 66, 69, 74, 78, 81], Bm: [47, 59, 62, 66, 71, 74, 78], G: [43, 59, 62, 67, 71, 74, 79], A: [45, 61, 64, 69, 73, 76, 81], Fm: [42, 61, 66, 69, 73, 78, 81], Ac: [49, 61, 64, 69, 73, 76, 81] };
 const updown = (n, top) => { n %= top * 2; return n > top ? top * 2 - n : n; };
 const PIANO = [ // a tune of eight bars, four notes each, and the chord under each bar
@@ -531,54 +571,51 @@ const PIANO = [ // a tune of eight bars, four notes each, and the chord under ea
   { bars: ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'A', 'D'], tune: [71, 74, 78, 81, 79, 78, 74, 71, 69, 74, 78, 76, 76, 73, 69, 73, 74, 78, 83, 81, 79, 83, 79, 74, 76, 81, 79, 76, 78, 76, 74, 69] },
   { bars: ['D', 'Ac', 'Bm', 'Fm', 'G', 'D', 'G', 'A'], tune: [81, 78, 74, 78, 76, 73, 69, 73, 74, 78, 71, 74, 73, 69, 66, 69, 71, 74, 79, 78, 78, 74, 69, 74, 71, 74, 79, 76, 76, 73, 74, 76] },
 ];
-const HARP = [ // the chords, and the order the strings are plucked in: rolling, falling, rocking
+const ROLLS = [ // the chords, and the order the strings are plucked in: rolling, falling, rocking
   { bars: ['D', 'Bm', 'G', 'A'], roll: [1, 2, 3, 4, 5, 6, 5, 4, 3, 2] },
   { bars: ['Bm', 'Fm', 'G', 'D'], roll: [6, 5, 4, 3, 2, 4] },
   { bars: ['D', 'Ac', 'Bm', 'G'], roll: [1, 3, 5, 4, 6, 3] },
 ];
 const GROVE = [[47, 59, 66, 71, 74, 78], [43, 59, 62, 67, 74, 79], [50, 57, 66, 69, 74, 78], [45, 57, 64, 69, 73, 76]];
 const SONG = [78, 76, 74, 71, 74, 71, 79, 78, 78, 74, 69, 74, 76, 73, 76, 81, 83, 81, 78, 74, 79, 78, 74, 71, 74, 78, 81, 78, 76, 73, 76, 73];
-const VOICES = ['piano', 'harp', 'marimba', 'marimba'];
-const parts = () => { const n = daily ? Math.round(Date.parse(day) / 864e5) : store.level - 1; return [n % 3, (n + (n / 3 | 0)) % 3, (n * 2 + (n / 9 | 0) * 2) % 3]; };
+const beats = (bars, tune) => tune.map((note, i) => ({ chord: bars[i / 4 | 0], note, bar: i % 4 === 0 }));
+const rolled = t => t.bars.flatMap(k => t.roll.map((q, i) => ({ chord: C[k], note: C[k][q], bar: !i })));
+const grove = f => beats([0, 1, 2, 3, 0, 1, 2, 3].map(i => GROVE[i]), Array.from({ length: 32 }, (_, i) => f(GROVE[(i >> 2) % 4], i)));
+const tunes = PIANO.map(t => beats(t.bars.map(k => C[k]), t.tune)), rolls = ROLLS.map(rolled);
+const SONGS = [tunes[0], rolls[0], grove((c, i) => SONG[i]), tunes[1], rolls[2], grove((c, i) => c[(i >> 2) % 2 ? [5, 3, 4, 2][i % 4] : [1, 3, 2, 4][i % 4]]), tunes[2], rolls[1], grove((c, i) => c[[2, 4, 3, 5, 5, 3, 4, 2][i % 8]])];
+const HOME = [76, 73, 76, 74].map((note, i) => ({ chord: C[i < 3 ? 'A' : 'D'], note, bar: i === 0 || i === 3 }));
+const beat = i => { const n = b.cords.length, song = SONGS[(daily ? Math.round(Date.parse(day) / 864e5) : store.level - 1) % 9]; return i >= n - 4 ? HOME[i - n + 4] : song[i % song.length]; };
+// how each instrument plays a beat: the note, something of its own beneath it, and the low note when the chord turns
+const near = (x, m, gap) => [...x.chord, ...x.chord.map(q => q - 12)].filter(q => q <= m - gap && q >= 57).sort((y, z) => z - y)[0] || x.chord[1];
+const PLAY = [
+  (x, v, pan) => { if (x.bar) strike('piano', x.chord[0], .36); strike('piano', x.note, v, 0, pan * .5); },
+  (x, v, pan) => { if (x.bar) strike('harp', x.chord[0], .46); strike('harp', near(x, x.note, 3), v * .5, 0, -pan); strike('harp', x.note, v, .045, pan); },
+  (x, v, pan) => { if (x.bar) strike('marimba', x.chord[0] < 43 ? x.chord[0] + 12 : x.chord[0], .5); strike('marimba', near(x, x.note, 7), v * .55, 0, -pan); strike('marimba', x.note, v, 0, pan); },
+  (x, v, pan) => { if (x.bar) strike('marimba', x.chord[0] < 43 ? x.chord[0] + 12 : x.chord[0], .5); strike('marimba', x.note, v * .9, 0, pan); strike('harp', x.note > 73 ? x.note - 12 : x.note, v * .75, 0, -pan); },
+];
+const LEAD = ['piano', 'harp', 'marimba', 'marimba'];
 function chime(c, n) {
-  const pan = ((c.body[0] % b.w) / (b.w - 1) - .5) * .5, soft = n % 2 ? .5 : .43, was = runs[runs.length - 2], [pp, hp, mp] = parts();
-  let nth = -1, chord; for (const q of runs) if (q.c === c.col) nth += q.n; // how many of this color have gone before
-  if (n === 1) lift(.3);
-  if (c.col === 0) {
-    const t = PIANO[pp], i = nth % 32; chord = C[t.bars[i >> 2]];
-    if (i % 4 === 0 && n > 1) lift(.22);
-    if (i % 4 === 0 || n === 1) strike('piano', chord[0], .36);
-    strike('piano', t.tune[i], soft);
-  } else if (c.col === 1) {
-    const t = HARP[hp], L = t.roll.length, i = nth % L; chord = C[t.bars[(nth / L | 0) % 4]];
-    if (!i && n > 1) lift(.35);
-    if (!i || n === 1) strike('harp', chord[0], .5);
-    strike('harp', chord[t.roll[i]], soft, 0, pan);
-  } else { // marimba: rolling, two hands, or echoes. The fourth color adds the harp on top
-    const bar = nth >> 2, i = nth % 4, harp = c.col === 3; chord = GROVE[bar % 4];
-    const m = mp === 1 ? SONG[nth % 32] : chord[mp ? [2, 4, 3, 5, 5, 3, 4, 2][nth % 8] : (bar % 2 ? [5, 3, 4, 2] : [1, 3, 2, 4])[i]];
-    if (!i || n === 1) strike('marimba', chord[0], .52); else if (!mp && i === 2) strike('marimba', chord[1], .3);
-    if (mp === 2) [.5, .24, .13].forEach((v, k) => strike('marimba', m, v, k * .15, pan * (k - 1))); else strike('marimba', m, soft, 0, pan);
-    if (mp === 1) strike(harp ? 'harp' : 'marimba', [...chord, ...chord.map(q => q - 12)].filter(q => q <= m - 7 && q >= 55).sort((x, y) => y - x)[0] || chord[1], .3, 0, -pan);
-    else if (harp) strike('harp', m > 68 ? m - 12 : m, .34, 0, -pan);
-  }
-  if (was && n % 4 === 0) strike(VOICES[was.c], chord[2 + (n >> 2) % 3], .24, 0, -pan);
+  const i = gone.length - 1, x = beat(i), pan = ((c.body[0] % b.w) / (b.w - 1) - .5) * .5, was = runs[runs.length - 2];
+  if (x.bar && i) lift(.3); // the old chord fades as the new one lands
+  PLAY[c.col](x, i % 2 ? .43 : .5, pan);
+  if (was && n < 3) strike(LEAD[was.c], x.note, n === 1 ? .26 : .14, 0, -pan); // the hand-over: the last player doubles two beats, fading out
 }
-const thud = () => strike('marimba', 50, .3, 0, 0, .06);
+// A blocked vine is not a beat. The song holds where it is: one hushed, damped note from the chord already in the air.
+const hush = () => { const x = beat(Math.max(0, gone.length - 1)); strike('harp', x.chord[3], .2, 0, 0, .07); strike('harp', x.chord[1], .13, .05, 0, .07); };
 const fanfare = () => { // the whole band: a harp roll, a piano chord, a marimba run off the top
   lift(.4); [50, 62, 66, 69, 74, 78].forEach((n, i) => strike('harp', n, .36, .45 + i * .1)); [50, 66, 69, 74].forEach(n => strike('piano', n, .24, 1.1)); [74, 78, 81, 86].forEach((n, i) => strike('marimba', n, .34, 1.5 + i * .12, (i - 1.5) * .2));
 };
 // ----- play -----
 const blockers = c => c.deps.filter(k => left.has(k));
 function send(c) {
-  if (done || !left.has(c.id) || anims.some(a => a.c === c)) return;
+  if (done || !left.has(c.id) || anims.some(a => a.c === c && !a.bump)) return;
   hinted = -1;
   const stop = blockers(c);
   if (stop.length) {
-    const i = c.ray.findIndex(q => left.has(b.occ[q]) || left.has(b.under[q])); thud();
-    if (!calm) anims.push({ c, bump: true, pos: 0, dist: Math.max(.2, i + .15), ms: 240 + Math.min(i, 8) * 45 });
+    const i = c.ray.findIndex(q => left.has(b.occ[q]) || left.has(b.under[q])), q = c.ray[i]; hush();
+    if (!calm) { anims = anims.filter(a => a.c !== c); anims.push({ c, bump: true, pos: 0, dist: .07, ms: 750 }); sighs.push({ c, i, by: left.has(b.occ[q]) ? b.occ[q] : b.under[q], t0: performance.now() }); }
   } else {
-    left.delete(c.id); gone.push(c.id);
+    left.delete(c.id); gone.push(c.id); anims = anims.filter(a => a.c !== c); { const now = performance.now(); flow = Math.min(1, pulse(now) + .2); flowed = now; }
     if (curCol() === c.col) runs[runs.length - 1].n++; else runs.push({ c: c.col, n: 1 });
     chime(c, runs[runs.length - 1].n); if (!COACH[store.level] || daily || left.size < b.cords.length - 3) $('coach').textContent = '';
     const dist = track(c).length - c.body.length, ms = Math.min(1400, 420 + dist * 26);
