@@ -27,12 +27,27 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #lv,#day{color:var(--soft)}
 #lv[aria-pressed=true],#day[aria-pressed=true]{color:var(--ink);font-weight:500}
 #sound{margin-left:auto;padding:0 0 0 12px;display:flex;align-items:center;gap:8px;color:var(--soft)}
-#card{display:flex;align-items:center;gap:4px;height:14px}#card i{position:relative;flex:1 1 0;height:8px;border-radius:4px;background:var(--line);overflow:hidden;transition:flex-grow .45s ease,height .3s,opacity .4s}#card i::before{content:'';position:absolute;inset:0;border-radius:4px;background:var(--c,transparent);transform-origin:0 50%;transform:scaleX(var(--f,0));transition:transform .35s ease-out}#card i.now{height:12px;border-radius:6px;overflow:visible}#card i.now::before{border-radius:6px;box-shadow:0 0 14px var(--c)}#card i.new{animation:slot .5s ease-out}@keyframes slot{from{flex-grow:.001;opacity:0}}#card i.over{flex-grow:.55;opacity:.7}#card u{flex:0 0 3px;height:14px;border-radius:2px;background:var(--ink);box-shadow:0 0 10px rgb(255 255 255/.55);transition:opacity .4s,box-shadow .4s}#card.off u{opacity:.4;box-shadow:none}#card.lit i{overflow:visible}#card.lit i::before{box-shadow:0 0 12px var(--c)}
+.path{position:relative;height:26px;margin:0 12px 0 2px}
+.path i{position:absolute;top:10px;height:6px;border-radius:3px;transition:left .45s ease,width .45s ease,opacity .4s}
+.path i::before{content:'';position:absolute;inset:0;border-radius:3px;background:var(--c);opacity:.28}.path i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--f,0%);border-radius:3px;background:var(--c);transition:width .35s ease-out}
+.path .wait::before{inset:2px 0;background:var(--line);opacity:1;border-radius:1px}.path .wait::after{inset:-.5px -5.5px auto auto;width:7px;height:7px;border-radius:50%;background:#56615a}
+.path .now::after{box-shadow:0 0 12px var(--c)}.path .goal::after{display:none}
+.path b{position:absolute;top:13px;width:0;height:0;transition:left .35s ease-out,opacity .3s}.path b svg{position:absolute;left:-9px;top:-13px;width:32px;height:26px;overflow:visible;filter:drop-shadow(0 0 5px var(--c))}
+.path u{position:absolute;top:4px;width:18px;height:18px;margin-left:-3px;box-sizing:border-box;border:2.5px solid var(--ink);border-radius:50%;background:var(--bg);box-shadow:0 0 12px rgb(255 255 255/.35);transition:left .45s ease,opacity .4s,box-shadow .4s,border-color .4s}
+.path.off u{border-color:#6d776f;box-shadow:none}.path.off .past{opacity:.6}
+.path.lit u{background:var(--ink);box-shadow:0 0 0 5px rgb(255 255 255/.12),0 0 26px 4px var(--c);animation:bloom .9s ease-out}.path.lit b{opacity:0!important}.path.lit i::after{box-shadow:0 0 10px var(--c)}
+@keyframes bloom{0%{transform:scale(.6)}45%{transform:scale(1.5)}100%{transform:none}}
+#dlg .row{display:flex;justify-content:space-between;margin-top:8px;color:var(--soft)}
+#tip{padding:26px 22px 18px;text-align:center;width:min(340px,calc(100vw - 40px));border-radius:26px;box-shadow:0 0 0 1px var(--line),0 20px 60px rgb(0 0 0/.5)}#tip::backdrop{background:rgb(8 11 10/.72)}
+#tip .art{height:132px;display:grid;align-items:center}#tip .art>svg{width:100%;height:132px;overflow:visible}#tip p{margin:14px 0 20px;font-size:19px;line-height:1.35;min-height:3.9em;display:grid;place-content:center;text-wrap:balance}
+#tip .dots{display:flex;gap:7px;justify-content:center;margin-bottom:16px}#tip .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}#tip .dots .on{background:var(--ink)}#tip button{width:100%;min-height:52px;border-radius:26px;font-weight:500;font-size:18px}
+#tip .slide{animation:slide 3.4s ease-in infinite}@keyframes slide{0%,38%{transform:none;opacity:1}78%{transform:translateX(230px);opacity:1}79%,99%{transform:translateX(230px);opacity:0}}#tip .shine{animation:shine 1.7s ease-in-out infinite alternate}@keyframes shine{from{opacity:.45}}
+@media(prefers-reduced-motion:reduce){#tip *{animation:none!important}}
 </style>
 <h1>Loose Ends</h1>
 <header><button id="lv" aria-haspopup="dialog">Level 1</button><button id="day" aria-pressed="false">Daily</button>
 <button id="sound"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path id="wave" d="M17 9q2.4 3 0 6"/></svg></button></header>
-<div id="card" role="img" aria-label="Your ribbon of color runs"></div>
+<div id="card" class="path" role="img" aria-label="Your ribbon of color runs"></div>
 <style>
 #stage{flex:1;position:relative;min-height:0;margin:4px -16px 0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
@@ -61,7 +76,8 @@ dialog h2{margin:0 4px;font-size:20px;font-weight:500}
 <button id="fit" hidden>Fit</button>
 <section id="win" hidden><p id="note" hidden></p><div><button id="next" class="main">Next</button><button id="copy">Share</button><button id="again">Again</button></div></section></div>
 <footer><button id="hint">Hint</button><p id="coach"></p><button id="restart">Restart</button></footer>
-<dialog id="dlg" aria-label="Levels"><h2>Levels</h2><div id="grid"></div><button id="close">Close</button></dialog>
+<dialog id="dlg" aria-label="Levels"><h2>Levels</h2><div id="grid"></div><div class="row"><button id="how">How to play</button><button id="close">Close</button></div></dialog>
+<dialog id="tip" aria-label="How to play"><div class="art"></div><p></p><div class="dots"></div><button class="main"></button></dialog>
 </div>
 <script>
 // ===== Puzzle engine: seeded generator + exact-ish par solver =====
@@ -317,7 +333,7 @@ try { Object.assign(store, JSON.parse(localStorage.getItem('looseends') || '{}')
 if (store.mute || store.snd === 2 || store.kit === 3) store.off = true; delete store.mute; delete store.snd; delete store.kit;
 const save = () => { try { localStorage.setItem('looseends', JSON.stringify(store)); } catch (e) {} };
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const COACH = { 1: 'Tap a glowing leaf.', 2: 'Stay on a color as long as you can.', 3: 'Finish before the line.', 5: 'Hold a vine to see its path.', 7: 'Pinch to zoom.' };
+const COACH = { 5: 'Hold a vine to see its path.', 7: 'Pinch to zoom.' };
 let b, left, runs, daily = false, day = today(), anims = [], wisps = [], sighs = [], flow = 0, flowed = 0, view = { z: 1, x: 0, y: 0 }, held = null, focus = -1, hinted = -1, geo, done, raf = 0;
 
 const curCol = () => runs.length ? runs[runs.length - 1].c : -1;
@@ -342,22 +358,35 @@ function load(state) {
   if (state === undefined) state = kept(); store.on = daily ? day : ''; save();
   left = new Set(state?.left || b.cords.map(c => c.id)); runs = state?.runs || [];
   anims = []; verse = null; heard = 74; ember = new Map(); wisps = []; sighs = []; flow = 0; stamp = ''; held = null; view = { z: 1, x: 0, y: 0 }; focus = hinted = -1; done = false;
-  $('win').hidden = true; $('hint').disabled = false; $('card').textContent = '';
+  $('win').hidden = true; $('hint').disabled = false; $('card').innerHTML = '';
   $('lv').textContent = 'Level ' + store.level; $('lv').setAttribute('aria-pressed', !daily); $('day').setAttribute('aria-pressed', daily);
   $('coach').textContent = (!daily && COACH[store.level]) || '';
   gone = state?.gone || b.cords.filter(c => !left.has(c.id)).map(c => c.id); $('app').classList.remove('over');
   glow = left.size ? 0 : runs.length <= b.par ? 2.6 : 1; sweep = null; hud(); size();
-  if (!left.size) finish();
+  if (!left.size) finish(); else setTimeout(lesson, 250);
 }
-function hud() { // slots = runs played + the fewest that could still finish it. Pull wrong and a new slot slides in past the marker
+// The path: a vine growing toward a ring. Each stretch is one run of a color, its leaf is where you are, each bead is a change still to come,
+// and the ring is the best possible finish. Pull wrong and the path grows past the ring.
+const leafPath = k => { const L = LEAF[k], N = L.length, P = (u, v) => (u * 24).toFixed(1) + ' ' + (v * 24).toFixed(1); let d = 'M' + P(L[0], L[1]); for (let i = 2; i < N; i += 6) d += 'C' + P(L[i], L[i + 1]) + ' ' + P(L[i + 2], L[i + 3]) + ' ' + P(L[i + 4], L[i + 5]); for (let i = N - 2; i > 0; i -= 6) d += 'C' + P(L[i - 2], -L[i - 1]) + ' ' + P(L[i - 4], -L[i - 3]) + ' ' + P(L[i - 6], -L[i - 5]); return d; };
+function drawPath(box, played, par, total, done) {
+  const n = Math.min(total, par + 3), skip = Math.max(0, played.length - n), w = 100 / n; let tip = box.querySelector('b'), ring = box.querySelector('u');
+  if (!tip) { box.innerHTML = '<u></u><b><svg viewBox="-9 -13 32 26"><path/></svg></b>'; tip = box.querySelector('b'); ring = box.querySelector('u'); }
+  const all = [...box.querySelectorAll('i')]; while (all.length > n) all.pop().remove(); while (all.length < n) { const e = document.createElement('i'); e.style.left = '100%'; e.style.width = '0'; box.prepend(e); e.offsetWidth; all.push(e); }
+  let at = 0;
+  all.forEach((e, i) => {
+    const k = i >= par ? i + skip : i, q = played[k], last = k === played.length - 1; e.style.left = i * w + '%'; e.style.width = 'calc(' + w + '% - ' + (i === n - 1 && i !== par - 1 ? 0 : 3) + 'px)';
+    e.className = (q ? last && !done ? 'now' : '' : 'wait') + (i >= par ? ' past' : '') + (i === par - 1 ? ' goal' : ''); if (q && i === par - 1) e.classList.remove('goal');
+    e.style.setProperty('--c', q ? 'var(--c' + q[0] + ')' : ''); e.style.setProperty('--f', q ? q[1] * 100 + '%' : ''); if (q && last) at = (i + q[1]) * w;
+  });
+  const end = played[played.length - 1]; tip.style.left = 'min(' + at + '%, calc(100% - 6px))'; tip.style.opacity = end ? 1 : 0; ring.style.left = 'calc(' + par * w + '% - 6px)';
+  if (end) { box.style.setProperty('--c', 'var(--c' + end[0] + ')'); tip.querySelector('path').setAttribute('d', leafPath(end[0])); tip.querySelector('path').style.fill = 'var(--c' + end[0] + ')'; }
+  box.classList.toggle('off', total > par); box.classList.toggle('lit', !!done && total <= par);
+}
+function hud() { // the path is as long as the runs played plus the fewest that could still finish it
   const box = $('card'), cur = curCol(), rest = new Set(left); let more = 0, go = cur >= 0;
   while (go) { go = false; for (const i of [...rest]) if (b.cords[i].col === cur && !b.cords[i].deps.some(k => rest.has(k))) { rest.delete(i); more++; go = true; } }
-  const need = rest.size ? solve(b.cords, b.colours, 4000, rest).runs : 0, total = runs.length + need, show = Math.min(total, b.par + 3), skip = Math.max(0, runs.length - show);
-  let mark = box.querySelector('u'); if (!mark) { mark = document.createElement('u'); box.append(mark); }
-  let slots = [...box.querySelectorAll('i')]; const had = slots.length; while (slots.length > show) slots.pop().remove(); while (slots.length < show) { const e = document.createElement('i'); box.append(e); slots.push(e); }
-  slots.forEach((e, i) => { const at = i >= b.par ? i + skip : i, q = runs[at], now = q && at === runs.length - 1; e.className = (now && left.size ? 'now ' : '') + (i >= b.par ? 'over ' : '') + (had && i >= had ? 'new' : ''); e.style.setProperty('--c', q ? 'var(--c' + q.c + ')' : 'transparent'); e.style.setProperty('--f', q ? q.n / Math.max(q.n, now ? q.n + more : q.len || q.n) : 0); });
-  const after = slots[b.par - 1]; if (after && after.nextSibling !== mark) after.after(mark);
-  box.classList.toggle('off', total > b.par); box.classList.toggle('lit', !left.size && total <= b.par);
+  const need = rest.size ? solve(b.cords, b.colours, 4000, rest).runs : 0, total = runs.length + need;
+  drawPath(box, runs.map((q, i) => [q.c, q.n / Math.max(q.n, i === runs.length - 1 ? q.n + more : q.len || q.n)]), b.par, total, !left.size);
   box.setAttribute('aria-label', runs.length + ' color runs so far. Best finish from here ' + total + ', best possible ' + b.par);
 }
 // ----- geometry and drawing -----
@@ -741,6 +770,30 @@ $('lv').onclick = () => {
   $('dlg').showModal(); $('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
 };
 $('grid').onclick = e => { const x = e.target.closest('button'); if (!x) return; store.level = +x.dataset.n; daily = false; save(); $('dlg').close(); load(); };
+// ----- a few cards the first time each idea appears -----
+const V = (d, c, x = '') => '<path d="' + d + '" fill="none" stroke="var(--c' + c + ')" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"' + x + '/>';
+const F = (x, y, a, c, on) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ') scale(1.9)">' + (on ? '<circle class="shine" cx="8" r="17" fill="var(--c' + c + ')" style="filter:blur(6px);opacity:.75"/>' : '') + '<path d="' + leafPath(c) + '" fill="var(--c' + c + ')"/></g>';
+const art = x => '<svg viewBox="0 0 296 132">' + x + '</svg>', demo = (par, frames) => box => { const e = document.createElement('div'); e.className = 'path'; box.append(e); let k = 0; const go = () => { const [q, total, done] = frames[k]; if (!k) e.innerHTML = ''; drawPath(e, q, par, total, done); k = (k + 1) % frames.length; }; go(); return setInterval(go, 1100); };
+const LESSONS = { 1: [
+  ['Pull every vine off the board.', art('<g class="slide">' + V('M30 96V40q0-14 14-14h26q14 0 14 14v12q0 14 14 14h52', 0) + F(150, 66, 0, 0, 1) + '</g>')],
+  ['A glowing leaf is free to go. The others are blocked until something moves.', art(V('M196 116V34q0-14 14-14h40', 2) + F(196, 94, 90, 2, 1) + V('M34 40h26q14 0 14 14v0q0 14 14 14h36', 1) + F(124, 68, 0, 1))],
+], 2: [
+  ['Pull as many of one color as you can. Every color change is a step.', demo(3, [[[[1, .35]], 3], [[[1, .7]], 3], [[[1, 1]], 3], [[[1, 1], [0, .5]], 3], [[[1, 1], [0, 1]], 3]])],
+  ['The ring is the fewest steps possible. Clear the board as you reach it.', demo(3, [[[[1, 1]], 3], [[[1, 1], [0, 1]], 3], [[[1, 1], [0, 1], [2, .5]], 3], [[[1, 1], [0, 1], [2, 1]], 3, true], [[[1, 1], [0, 1], [2, 1]], 3, true]])],
+], 3: [
+  ['Order matters. The right color opens up the next one.', art(V('M40 30h88', 0) + F(128, 30, 0, 0, 1) + V('M196 122V70q0-14 0-14', 1) + F(196, 60, -90, 1) + V('M250 122V60', 1) + F(250, 60, -90, 1) + '<path d="M176 30h98" stroke="var(--soft)" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>')],
+  ['The wrong color makes your path grow past the ring.', demo(3, [[[[1, 1]], 3], [[[1, 1], [2, .5]], 4], [[[1, 1], [2, 1]], 4], [[[1, 1], [2, 1], [1, 1]], 4], [[[1, 1], [2, 1], [1, 1], [0, 1]], 4, true]])],
+  ['Finish on the ring and the whole board lights up.', demo(3, [[[[0, 1], [1, 1], [2, .6]], 3], [[[0, 1], [1, 1], [2, 1]], 3, true], [[[0, 1], [1, 1], [2, 1]], 3, true], [[[0, 1], [1, 1], [2, 1]], 3, true]])],
+] };
+let beatOf = 0;
+function teach(which) {
+  const cards = which.flatMap(k => LESSONS[k]), box = $('tip'), pic = box.querySelector('.art'), go = box.querySelector('button'); let i = 0; if (!cards.length || box.open) return;
+  const show = () => { clearInterval(beatOf); const [say, a] = cards[i]; pic.innerHTML = ''; if (typeof a === 'string') pic.innerHTML = a; else beatOf = a(pic); box.querySelector('p').textContent = say; box.querySelector('.dots').innerHTML = cards.length > 1 ? cards.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join('') : ''; go.textContent = i < cards.length - 1 ? 'Next' : 'Play'; };
+  go.onclick = () => { if (++i < cards.length) show(); else box.close(); }; box.onclose = () => { clearInterval(beatOf); for (const k of which) (store.seen ||= {})[k] = 1; save(); };
+  show(); box.showModal(); go.focus({ preventScroll: true });
+}
+const lesson = () => { const n = daily ? 9 : store.level; teach([1, 2, 3].filter(k => k <= n && !store.seen?.[k] && !(k === 1 && n > 3 && Object.keys(store.best7).length))); };
+$('how').onclick = () => { $('dlg').close(); teach([1, 2, 3]); };
 $('close').onclick = () => $('dlg').close();
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 const mute = () => { $('sound').setAttribute('aria-label', store.off ? 'Sound off' : 'Sound on'); $('wave').setAttribute('d', store.off ? 'M17 9l5 6m0-6l-5 6' : 'M16.5 9.5q1.8 2.5 0 5M19.5 7q3.6 5 0 10'); };
