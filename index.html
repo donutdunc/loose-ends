@@ -4,6 +4,9 @@
 <meta name="claude:search" content="A calm, minimalist arrow puzzle game with no score pressure. Tap thin leaf-tipped vines that have a clear path to the edge; vines cross, loop and knot over one another; each one frees others, and colors come away in long chains until a large tangle is undone. A ribbon fills with color as you go. Has levels, a daily board, pinch to zoom deep singing bowls and a faint pressed pattern where vines have been. Plain ground, fine lines in four colors.">
 <meta name="description" content="A calm vine-untangling puzzle. No timer, no ads.">
 <meta property="og:title" content="Loose Ends"><meta property="og:description" content="A calm vine-untangling puzzle. No timer, no ads.">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Loose Ends"><meta property="og:image" content="https://donutdunc.github.io/loose-ends/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Loose Ends: a ring of four colored vines, one breaking free">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://donutdunc.github.io/loose-ends/">
 <meta name="apple-mobile-web-app-title" content="Loose Ends">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -902,7 +905,8 @@ document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? 
 // Share the Daily: the phone's own share sheet where there is one, otherwise the clipboard
 const LINK = 'https://donutdunc.github.io/loose-ends/';
 $('copy').onclick = async () => {
-  const text = 'Loose Ends, ' + new Date(day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '\n' + runs.map(r => ['\ud83d\udfe0', '\ud83d\udd34', '\ud83d\udfe2', '\u26aa'][r.c]).join('') + (runs.length <= b.par ? ' \u2728' : '');
+  const over = runs.length - b.par; // a green leaf for each step of the best possible path, a brown one for each step past it
+  const text = 'Loose Ends, ' + new Date(day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '\n' + '\ud83c\udf3f'.repeat(b.par) + (over < 1 ? ' \u2728' : over < 6 ? '\ud83c\udf42'.repeat(over) : '\ud83c\udf42 +' + over);
   if (navigator.share) try { return await navigator.share({ text, url: LINK }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + '\n' + LINK); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Share', 1500); } catch (e) { $('note').textContent = text + '\n' + LINK; $('note').hidden = false; }
 };
