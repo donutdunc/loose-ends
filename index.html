@@ -57,7 +57,7 @@ footer{display:flex;align-items:center;justify-content:space-between;margin:0 -1
 [hidden]{display:none!important}
 #win{position:absolute;inset:0;display:grid;align-content:end;justify-items:center;gap:12px;text-align:center;padding:0 0 15%;pointer-events:none;animation:in .9s .7s ease-out backwards}
 #win::before{content:'';position:absolute;inset:auto -16px 0;height:62%;background:radial-gradient(closest-side at 50% 58%,color-mix(in srgb,var(--bg) 88%,transparent),color-mix(in srgb,var(--bg) 55%,transparent) 55%,transparent)}
-#win>*{position:relative}
+#win>*{position:relative}#win.late{animation:in 1.6s 18.5s ease-out backwards}#win.late button{animation:late 18.5s step-end}@keyframes late{from{visibility:hidden}}
 @keyframes in{from{opacity:0}}
 .over footer{visibility:hidden}.over header #day,.over header #sound{color:var(--ink)}
 #win button{min-width:112px;border-radius:30px;pointer-events:auto}#win button.main{min-width:164px;min-height:54px;font-size:18px;font-weight:500;background:var(--ink);box-shadow:0 0 34px -8px var(--last,var(--ink))}
@@ -68,15 +68,17 @@ dialog[open]{display:flex;flex-direction:column;gap:10px}
 dialog::backdrop{background:#0008}
 dialog h2{margin:0 4px;font-size:20px;font-weight:500}
 #grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow-y:auto}
-#grid button{height:54px;padding:0;line-height:1.15}
-#grid small{display:flex;gap:1px;height:4px;width:60%;margin:6px auto 0;border-radius:2px;overflow:hidden}#grid i{flex:1 1 0;opacity:.45}#grid .lit i{opacity:1}#grid .lit small{overflow:visible;box-shadow:0 0 9px rgb(255 255 255/.35)}
+#grid button{position:relative;height:62px;padding:0;color:var(--soft)}#grid b{display:grid;place-items:center;width:40px;height:40px;margin:auto;border:2px solid transparent;border-radius:50%;font-weight:400}
+#grid .won b{background:var(--ink);color:var(--bg);font-weight:500;box-shadow:0 0 16px rgb(255 255 255/.4)}#grid .over{color:var(--ink)}#grid .over b{border-color:#56615a}#grid .half b{border:2px dashed #56615a}#grid small{position:absolute;right:2px;top:2px;font-size:12px;color:var(--soft)}
+#grid [aria-pressed=true]{background:var(--line)}#grid .opus{grid-column:1/-1;height:64px;margin-bottom:8px;border-radius:32px;color:var(--ink);background:linear-gradient(100deg,color-mix(in srgb,var(--c0) 32%,var(--bg)),color-mix(in srgb,var(--c1) 32%,var(--bg)),color-mix(in srgb,var(--c2) 32%,var(--bg)),color-mix(in srgb,var(--c3) 30%,var(--bg)))}#grid .opus b{width:auto;border:0;background:none;box-shadow:none;color:var(--ink);font-size:19px;font-weight:500}#grid .opus.won{box-shadow:0 0 22px rgb(255 255 255/.3)}#grid .opus small{right:20px;top:23px;font-size:14px}
+#dlg{outline:0}#dlg h2{display:flex;justify-content:space-between;align-items:center}#dlg h2 span{display:flex;align-items:center;gap:8px;font-size:17px}#dlg h2 i{width:15px;height:15px;border-radius:50%;background:var(--ink);box-shadow:0 0 12px rgb(255 255 255/.5)}
 #grid [aria-pressed=true]{background:var(--line);font-weight:500}
 </style>
 <div id="stage"><canvas id="cv" tabindex="0" role="application" aria-label="Puzzle board. Left and right arrow keys pick a vine, Enter sends it. Plus and minus zoom."></canvas>
 <button id="fit" hidden>Fit</button>
 <section id="win" hidden><p id="note" hidden></p><div><button id="next" class="main">Next</button><button id="copy">Share</button><button id="again">Again</button></div></section></div>
 <footer><button id="hint">Hint</button><p id="coach"></p><button id="restart">Restart</button></footer>
-<dialog id="dlg" aria-label="Levels"><h2>Levels</h2><div id="grid"></div><div class="row"><button id="how">How to play</button><button id="close">Close</button></div></dialog>
+<dialog id="dlg" tabindex="-1" aria-label="Levels"><h2>Levels <span><i></i><b id="rings">0</b></span></h2><div id="grid"></div><div class="row"><button id="how">How to play</button><button id="close">Close</button></div></dialog>
 <dialog id="tip" aria-label="How to play"><div class="art"></div><p></p><div class="dots"></div><button class="main"></button></dialog>
 </div>
 <script>
@@ -258,7 +260,9 @@ const KITS = { // the notes in each file, and the seconds between them
   harp: { slot: 4.6, notes: [42, 43, 45, 47, 49, 50, 59, 61, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 86] },
   piano: { slot: 4.6, notes: [42, 43, 45, 47, 49, 50, 57, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 86] },
   vibes: { slot: 4, notes: [55, 57, 59, 61, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 86] },
-}, KIT = ['piano', 'harp', 'vibes', 'marimba'];
+  grand: {"slot": 5.6, "notes": [26, 29, 32, 35, 38, 41, 44, 47, 50, 53, 56, 59, 62, 65, 68, 71, 74, 77, 80, 83, 86, 89, 92, 95, 98]},
+  bigharp: {"slot": 5.0, "notes": [38, 41, 44, 47, 50, 53, 56, 59, 62, 65, 68, 71, 74, 77, 80, 83, 86, 89, 92]},
+}, ALT = { grand: 'piano', bigharp: 'harp' }, KIT = ['piano', 'harp', 'vibes', 'marimba'];
 const grab = async name => { const r = await fetch(name); if (!r.ok) throw Error(name); return new OfflineAudioContext(2, 1, 48000).decodeAudioData(await r.arrayBuffer()); };
 function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
 const goal = n => n < 4 ? n : n < 5 ? 4 : n < 7 ? 5 : n < 11 ? 6 : [7, 6, 7, 8, 6, 7, 8, 7][n % 8];
@@ -354,12 +358,13 @@ function kept() { // only if every move in it is still legal on this board
 }
 function load(state) {
   if (daily) day = state?.day || today();
-  b = daily ? build('daily' + day, DAILY) : build('level' + store.level, levelConfig(store.level));
+  if (store.level !== OPUS) store.back = store.level; if (opus()) { fetchKit('grand'); fetchKit('bigharp'); fetchKit('hall'); }
+  b = opus() ? buildOpus() : daily ? build('daily' + day, DAILY) : build('level' + store.level, levelConfig(store.level));
   if (state === undefined) state = kept(); store.on = daily ? day : ''; save();
   left = new Set(state?.left || b.cords.map(c => c.id)); runs = state?.runs || [];
-  anims = []; verse = null; heard = 74; ember = new Map(); wisps = []; sighs = []; flow = 0; stamp = ''; held = null; view = { z: 1, x: 0, y: 0 }; focus = hinted = -1; done = false;
+  anims = []; verse = null; hushAll(); level(); ember = new Map(); wisps = []; sighs = []; flow = 0; stamp = ''; held = null; view = { z: 1, x: 0, y: 0 }; focus = hinted = -1; done = false;
   $('win').hidden = true; $('hint').disabled = false; $('card').innerHTML = '';
-  $('lv').textContent = 'Level ' + store.level; $('lv').setAttribute('aria-pressed', !daily); $('day').setAttribute('aria-pressed', daily);
+  $('lv').textContent = store.level === OPUS ? 'Symphony' : 'Level ' + store.level; $('lv').setAttribute('aria-pressed', !daily); $('day').setAttribute('aria-pressed', daily);
   $('coach').textContent = (!daily && COACH[store.level]) || '';
   gone = state?.gone || b.cords.filter(c => !left.has(c.id)).map(c => c.id); $('app').classList.remove('over');
   glow = left.size ? 0 : runs.length <= b.par ? 2.6 : 1; sweep = null; hud(); size();
@@ -612,7 +617,7 @@ function tick(now) {
   const ran = anims;
   anims = anims.filter(a => {
     a.t0 ??= now; const t = Math.min(1, (now - a.t0) / a.ms);
-    a.t = t; if (!a.bump && !a.lit) { a.lit = 1; const f = pulse(now); wisps.push({ c: a.c, t0: now, ms: a.ms, dist: a.dist, life: 1100 + 1100 * f, f: .55 + .6 * f, seed: a.c.id * 1.7 }); if (wisps.length > 7) wisps.shift(); }
+    a.t = t; if (!a.bump && !a.lit) { a.lit = 1; const f = pulse(now); wisps.push({ c: a.c, t0: now, ms: a.ms, dist: a.dist, life: 1100 + 1100 * f, f: .55 + .6 * f, seed: a.c.id * 1.7 }); if (wisps.length > (opus() ? 10 : 7)) wisps.shift(); }
     a.pos = a.bump ? Math.sin(t * Math.PI) * a.dist : ease(t) * a.dist;
     return t < 1;
   });
@@ -628,15 +633,20 @@ KIT.forEach(fetchKit);
 function strike(k, note, v, when = 0, pan = 0, stop = 0) { // stop: seconds until a hand damps it
   if (store.off) return;
   try {
-    if (!ac) { ac = new AudioContext({ latencyHint: 'interactive' }); out = ac.createGain(); out.gain.value = 1; out.connect(ac.destination); }
+    if (!ac) { ac = new AudioContext({ latencyHint: 'interactive' }); out = ac.createGain(); out.gain.value = opus() ? .82 : 1; out.connect(ac.destination); }
     if (ac.state !== 'running') ac.resume();
-    const { slot, notes } = KITS[k], buf = bank[k]; if (!buf) { fetchKit(k); const o = KIT.find(q => bank[q]); return o && strike(o, note, v, when, pan, stop); }
+    const { slot, notes } = KITS[k], buf = bank[k]; if (!buf) { fetchKit(k); const o = bank[ALT[k]] ? ALT[k] : KIT.find(q => bank[q]); return o && strike(o, note, v, when, pan, stop); }
     const x = buf.getChannelData(0), i = notes.reduce((a, n, j) => Math.abs(n - note) < Math.abs(notes[a] - note) ? j : a, 0), at = (KITS[k].at ||= {})[i] ??= (() => { let p = Math.round((i * slot + .05) * buf.sampleRate); const end = p + buf.sampleRate * .2; while (p < end && Math.abs(x[p]) < .004) p++; return p / buf.sampleRate - .001; })();
     const t = ac.currentTime + when, src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(); src.buffer = buf; src.playbackRate.value = 2 ** ((note - notes[i]) / 12); p.pan.value = pan;
     g.gain.setValueAtTime(v, t); if (stop) g.gain.setTargetAtTime(0, t + stop, .05);
-    src.connect(g); g.connect(p); p.connect(out); src.start(t, at, slot - .25); ringing.push(g); if (ringing.length > 18) damp(ringing.shift(), .15);
+    src.connect(g); g.connect(p); p.connect(room || out); if (!room && opus() && hall()) p.connect(hall()); src.start(t, at, slot - .25); if (!room) { ringing.push(g); if (ringing.length > (opus() ? 80 : 18)) damp(ringing.shift(), .15); }
   } catch (e) {}
 }
+let room = null, playing = null, verb = null; // room: where scheduled music goes, so leaving the board can fade all of it at once
+const hall = () => { if (!verb && bank.hall && ac?.createConvolver) { verb = ac.createConvolver(); verb.buffer = bank.hall; const w = ac.createGain(); w.gain.value = .5; verb.connect(w); w.connect(out); } return verb; };
+const level = () => { if (ac && out) out.gain.setTargetAtTime(opus() ? .82 : 1, ac.currentTime, .05); };
+const perform = write => { if (store.off || !ac) return; hushAll(); room = playing = ac.createGain(); room.connect(out); if (opus() && hall()) room.connect(hall()); try { write(); } finally { room = null; } };
+const hushAll = () => { if (playing) { playing.gain.setTargetAtTime(0, ac.currentTime, .12); playing = null; } };
 const damp = (g, tau) => g.gain.setTargetAtTime(0, ac.currentTime, tau), lift = tau => { while (ringing.length) damp(ringing.shift(), tau); };
 // The puzzle is the song. Each run of a color is one phrase over one chord, so changing color is the chord change.
 // A phrase is cut to exactly as many notes as there are vines to pull, and settles on its last one.
@@ -653,17 +663,19 @@ const THEMES = [ // the shape of the tune, in steps of the scale above each chor
 ];
 const above = (root, k) => { const d = (root - 62 + 120) % 12, i = MAJOR.indexOf(d) + k; return root - d + 12 * Math.floor(i / 7) + MAJOR[(i % 7 + 7) % 7]; };
 const reach = col => { const L = new Set(left); let n = 0, go = true; while (go) { go = false; for (const i of [...L]) if (b.cords[i].col === col && !b.cords[i].deps.some(k => L.has(k))) { L.delete(i); n++; go = true; } } return n; };
-let verse = null, heard = 74;
-function phrase() { // the phrase for the run being played now
-  const at = runs.length - 1, q = runs[at], id = gone.length - q.n + '/' + at + '/' + board(); if (verse?.id === id) return verse;
-  const day0 = daily ? Math.round(Date.parse(day) / 864e5) : store.level - 1, len = q.len || q.n, roads = ROADS[Math.min(8, b.par)], road = roads[(day0 + (day0 / 9 | 0)) % roads.length].split(' ');
-  const home = gone.length - q.n + len >= b.cords.length, name = home ? 'D' : at < road.length - 1 ? road[at] : CIRCLE[(at - road.length + 1) % 4], chord = C[name], shape = THEMES[day0 % 9];
-  let notes = Array.from({ length: len }, (_, i) => above(ROOT[name], shape[i % 8]));
-  const lift8 = [-12, 0, 12].filter(o => notes.every(m => m + o >= 57 && m + o <= 86)).sort((x, y) => Math.abs(notes[0] + x - heard) - Math.abs(notes[0] + y - heard))[0] || 0; notes = notes.map(m => m + lift8);
-  const from = notes[len - 2] ?? heard, ends = home ? [62, 74] : chord.slice(1).filter(m => m > 60 && m < 80 && m !== from); // settle on a note of the chord, close by
-  if (len > 1 || home) notes[len - 1] = ends.sort((x, y) => Math.abs(x - from) - Math.abs(y - from))[0];
-  return verse = { id, notes, chord, home, len };
+let verse = null;
+function verses() { // one phrase per run played so far
+  const n = daily ? Math.round(Date.parse(day) / 864e5) : store.level - 1, roads = ROADS[Math.min(8, b.par)], road = roads[(n + (n / 9 | 0)) % roads.length].split(' '), shape = THEMES[n % 9]; let before = 0, heard = 74;
+  return runs.map((q, at) => {
+    const len = q.len || q.n, home = before + len >= b.cords.length, name = home ? 'D' : at < road.length - 1 ? road[at] : CIRCLE[(at - road.length + 1) % 4], chord = C[name];
+    let notes = Array.from({ length: len }, (_, i) => above(ROOT[name], shape[i % 8]));
+    const o = [-12, 0, 12].filter(o => notes.every(m => m + o >= 57 && m + o <= 86)).sort((x, y) => Math.abs(notes[0] + x - heard) - Math.abs(notes[0] + y - heard))[0] || 0; notes = notes.map(m => m + o);
+    const from = notes[len - 2] ?? heard, ends = home ? [62, 74] : chord.slice(1).filter(m => m > 60 && m < 80 && m !== from); // settle on a note of the chord, close by
+    if (len > 1 || home) notes[len - 1] = ends.sort((x, y) => Math.abs(x - from) - Math.abs(y - from))[0];
+    before += q.n; heard = notes[Math.min(q.n, len) - 1]; return { notes, chord, home, len, c: q.c };
+  });
 }
+const phrase = () => { const id = gone.length - runs[runs.length - 1].n + '/' + runs.length + '/' + board(); return verse?.id === id ? verse : verse = Object.assign(verses().pop(), { id }); };
 const near = (x, m, gap) => [...x.chord, ...x.chord.map(q => q - 12)].filter(q => q <= m - gap && q >= 57).sort((y, z) => z - y)[0] || x.chord[1];
 const PLAY = [
   (x, v, pan) => { if (x.bar) strike('piano', x.chord[0], .36); strike('piano', x.note, v, 0, pan * .5); },
@@ -674,19 +686,95 @@ const PLAY = [
 const LEAD = ['piano', 'harp', 'vibes', 'vibes'];
 const shift = now => { strike('piano', now.chord[0], .3); [1, 2, 3].forEach((k, j) => strike('harp', now.chord[k], .15 + j * .02, .02 + j * .05, (j - 1) * .3)); }; // the chord change: low piano, and the harp opening it
 function chime(c, n) {
+  if (opus()) return movement(c, n);
   const i = n - 1, now = phrase(), x = { chord: now.chord, note: now.notes[i] ?? now.chord[2 + i % 4], bar: !i || (i % 4 === 0 && now.len - i > 2) }, last = n === now.len, pan = ((c.body[0] % b.w) / (b.w - 1) - .5) * .5, was = runs[runs.length - 2];
   if (!i) { lift(.28); if (runs.length > 1) shift(now); } // the old chord fades as the new one lands
-  heard = x.note;
   PLAY[c.col](x, i % 2 ? .43 : .5, pan);
   if (gone.length > b.cords.length * .45 && !last) strike(c.col === 0 ? 'harp' : 'piano', near(x, x.note, 5), .15, 0, -pan); // the arrangement fills out as the board empties
   if (now.home) strike(c.col === 1 ? 'piano' : 'harp', x.note, .2, .02, -pan); // and everyone plays the way home
   if (last && now.len > 1) { strike('piano', x.chord[2], .17, .03); strike('harp', x.chord[4], .16, .1); } // the phrase settles
   if (was && n < 3) strike(LEAD[was.c], x.note, n === 1 ? .26 : .14, 0, -pan); // the hand-over: the last player doubles two beats, fading out
 }
+// ===== The Symphony: one giant board in eight movements, a run of color to each. Every vine conducts a full gesture, not a note. =====
+const OPUS = 1000, opus = () => !daily && store.level === OPUS;
+const OPUS_CFG = { w: 22, h: 35, colours: 4, runs: 8, minLen: 9, maxLen: 30, loops: 6, cross: 34, knots: [[4, 4], [3, 3], [2, 3]] }, OPUS_COLS = '1123233100100011000001200201231210220110010100020100';
+function buildOpus() { const q = generate(OPUS_CFG, rngFrom(hash('opusC#2'))); q.cords.forEach((c, i) => c.col = +OPUS_COLS[i]); q.colours = 4; q.par = solve(q.cords, 4, 9000).runs; return q; }
+const HARM = { D: [38, 2, 6, 9], Bm: [35, 11, 2, 6], G: [31, 7, 11, 2], A: [33, 9, 1, 4], Em: [40, 4, 7, 11], Fm: [42, 6, 9, 1], F7: [42, 6, 10, 1, 4], A7: [33, 9, 1, 4, 7], Bb: [34, 10, 2, 5], F: [41, 5, 9, 0], Gm: [43, 7, 10, 2], C: [36, 0, 4, 7] };
+const tones = (h, lo, hi) => { const o = []; for (let m = lo; m <= hi; m++) if (HARM[h].indexOf(m % 12, 1) > 0) o.push(m); return o; };
+const MOVES = [
+  ['dawn', .8, [['D', 69, 74, 76, 78], ['Bm', 78, 81, 78, 74], ['G', 79, 78, 74, 71], ['A', 76, 74, 73, 76]]],
+  ['stream', .85, [['Bm', 78, 83, 81, 78], ['Fm', 81, 78, 76, 73], ['G', 74, 78, 79, 83], ['D', 81, 78, 76, 74]]],
+  ['dance', .9, [['Em', 79, 78, 76, 83], ['A', 81, 79, 76, 73], ['Fm', 78, 76, 73, 81], ['Bm', 78, 76, 74, 71]]],
+  ['chorale', .95, [['G', 74, 79, 83, 86], ['A', 81, 85, 83, 81], ['Bm', 83, 86, 85, 83], ['F7', 82, 78, 85, 82]]],
+  ['storm', .85, [['Bm', 83, 81, 78, 86], ['G', 86, 83, 79, 83], ['Em', 88, 86, 83, 79], ['F7', 82, 85, 78, 82]]],
+  ['stars', .8, [['Bb', 77, 82, 86, 82], ['F', 81, 84, 81, 77], ['Gm', 79, 82, 86, 79], ['A7', 76, 79, 81, 85]]],
+  ['climb', .95, [['Em', 71, 76, 79, 83], ['Fm', 73, 78, 81, 85], ['G', 74, 79, 83, 86], ['A7', 76, 81, 85, 88]]],
+  ['tutti', 1, [['D', 78, 81, 86, 81], ['Bm', 86, 83, 78, 83], ['A7', 85, 81, 88, 85], ['D', 90, 88, 86, 86]]],
+];
+let struck = 0;
+const run = (k, notes, v, step, t = 0, spread = .5) => notes.forEach((m, j) => strike(k, m, v * (.7 + .5 * j / notes.length), t + j * step, spread * (j / Math.max(1, notes.length - 1) * 2 - 1)));
+const bass = (h, v, t = 0) => { strike('grand', HARM[h][0], v, t); strike('grand', HARM[h][0] + 12, v * .8, t); };
+const FIGURE = { // x: chord h, note m, lead instrument, first of a chord, last of the run, f how far through
+  dawn(x) { if (x.first) { bass(x.h, .3); run('bigharp', tones(x.h, 50, 74).slice(0, 5), .17, .1, .06); } x.sing(x.m, .42); },
+  stream(x) { if (x.first) bass(x.h, .32); run('bigharp', tones(x.h, 50, 88).filter((_, j) => !x.busy || j % 2), .15, .05, 0, .7); x.sing(x.m, .42); strike('vibes', near2(x.h, x.m), .2, .02); },
+  dance(x) { if (x.first) { bass(x.h, .36); tones(x.h, 60, 74).slice(0, 3).forEach(m => strike('vibes', m, .16)); } const q = tones(x.h, 64, 84); run('marimba', [q[0], q[2], q[1], q[3], q[2]].slice(0, x.busy ? 3 : 5), .26, .085, 0, .3); x.sing(x.m, .42); },
+  chorale(x) { bass(x.h, x.first ? .4 : .2); tones(x.h, 50, 72).slice(-4).forEach(m => strike('grand', m, .2)); x.sing(x.m, .44); strike('vibes', x.m - 12, .26); if (x.first) run('bigharp', tones(x.h, 57, 86), .15, .045, .08, .7); },
+  storm(x) { bass(x.h, .46); strike('grand', HARM[x.h][0] + 12, .3, .17); const q = tones(x.h, 55, 70); run('marimba', Array.from({ length: x.busy ? 4 : 8 }, (_, j) => q[j % 2 ? 2 : 0]), .22, .05, 0, .2); strike('grand', x.m, .42); strike('grand', x.m - 12, .32); strike('vibes', x.m, .3); run('bigharp', tones(x.h, x.m - 22, x.m).reverse(), .16, .042, .05, -.7); },
+  stars(x) { if (x.first) strike('grand', HARM[x.h][0] + 24, .16); strike('vibes', x.m, .4); strike('vibes', x.m, .2, .22, .4); strike('bigharp', Math.min(92, x.m + 12), .2, .11, -.4); strike('bigharp', Math.min(92, x.m + 12), .1, .33, .5); strike('grand', near2(x.h, x.m), .16, .03); },
+  climb(x) { const v = .65 + .5 * x.f; bass(x.h, .36 * v); strike('grand', x.m, .42 * v); strike('grand', x.m - 12, .32 * v); run('marimba', Array(x.busy ? 2 : 4).fill(x.m - 12), .24 * v, .07); x.sing(x.m, .3 * v); run('bigharp', tones(x.h, 55, 84).slice(0, 5 + 5 * x.f | 0), .17 * v, .045, 0, .7); if (x.last) run('bigharp', tones(x.h, 45, 92), .24, .034, .12, .9); },
+  tutti(x) { bass(x.h, .46); tones(x.h, 54, 76).slice(-5).forEach(m => strike('grand', m, .2)); x.sing(x.m, .42); strike('vibes', x.m, .34); strike('vibes', x.m - 12, .3); run('bigharp', tones(x.h, 48, 90).filter((_, j) => !x.busy || j % 2), .17, .038, 0, .9); const q = tones(x.h, 66, 82); run('marimba', Array.from({ length: x.busy ? 3 : 6 }, (_, j) => q[j % q.length]), .22, .07, 0, .3); },
+};
+const near2 = (h, m) => tones(h, m - 12, m - 3).pop() ?? m - 12;
+function movement(c, n) {
+  const at = runs.length - 1, q = runs[at], len = q.len || q.n, i = n - 1, home = gone.length - n + len >= b.cords.length, [style, dyn, cells] = MOVES[home ? 7 : at < 7 ? at : [6, 4, 1, 2, 3][(at - 7) % 5]];
+  const cell = len < 4 ? Math.round(3 * (len === 1 ? 1 : i / (len - 1))) : i * 4 / len | 0, since = len < 4 ? 0 : i - Math.ceil(cell * len / 4), [h, ...line] = cells[cell], last = n >= len, now = performance.now(), busy = now - struck < 210; struck = now;
+  const pan = ((c.body[0] % b.w) / (b.w - 1) - .5) * .6, lead = ['grand', 'bigharp', 'vibes', 'vibes'][c.col], m = home && last ? 86 : line[since % 4];
+  if (!since) lift(style === 'stars' ? .6 : .4);
+  FIGURE[style]({ h, m, busy, first: !since, last, f: len > 1 ? i / (len - 1) : 1, sing: (m, v) => { strike(lead, m, v * dyn, 0, pan); if (c.col === 2) strike('marimba', m, v * .3, 0, pan); if (c.col === 3) strike('grand', m, v * .5, 0, -pan); } });
+}
+// when the last vine leaves, the orchestra plays the theme through by itself, and the board lights in time with it
+const CODA = [['D', .85, [74, 0], [76, 1.5], [78, 2], [81, 3]], ['Bm', .95, [83, 0], [81, 2], [78, 3]], ['G', 1.08, [79, 0], [83, 1], [86, 2], [83, 3.5]], ['A7', 1.2, [85, 0], [81, 2], [76, 3]], ['Bb', 1.1, [86, 0], [82, 2], [77, 3]], ['C', 1.32, [88, 0], [84, 2], [79, 3]], ['D', 1.45, [90, 0], [88, 1.5], [86, 2], [81, 3]]], BEAT = .56, CODA_LEN = 21;
+function coda() {
+  lift(1.2);
+  perform(() => {
+    let t = 1.1;
+    CODA.forEach(([h, v, ...tune], bar) => {
+      bass(h, .42 * v, t); bass(h, .3 * v, t + 2 * BEAT); const body = tones(h, 54, 74).slice(-4), up = tones(h, 50, 88), low = tones(h, 60, 80);
+      for (const q of [0, 1.5, 2, 3]) body.forEach(m => strike('grand', m, (q ? .1 : .17) * v, t + q * BEAT));
+      for (let k = 0; k < 16; k++) { const j = k % 14; strike('bigharp', up[(j < 8 ? j : 14 - j) % up.length], (.13 + (k % 4 ? 0 : .05)) * v, t + k * BEAT / 4, .6 * Math.sin(k)); }
+      if (bar > 1) for (let k = 0; k < 8; k++) strike('marimba', low[[0, 2, 1, 2][k % 4] % low.length], (.13 + (k % 2 ? 0 : .05)) * v, t + k * BEAT / 2, -.3);
+      for (const [m, q] of tune) { strike('vibes', m, .34 * v, t + q * BEAT, .1); strike('grand', m, .34 * v, t + q * BEAT); if (bar > 2) strike('grand', m - 12, .26 * v, t + q * BEAT); if (bar > 4) strike('bigharp', m, .24 * v, t + q * BEAT); }
+      if (bar === 3 || bar === 5) run('bigharp', tones(h, 45, 92), .2, BEAT / 14, t + 3 * BEAT, .9);
+      t += 4 * BEAT;
+    });
+    for (const [q, v] of [[0, 1.2], [1, 1.05], [1.5, 1.15], [2, 1.4]]) { bass('D', .42 * v, t + q * BEAT); [54, 57, 62, 66, 69, 74, 78].forEach(m => strike('grand', m, .17 * v, t + q * BEAT)); [74, 78, 86].forEach(m => strike('vibes', m, .26 * v, t + q * BEAT)); strike('bigharp', 81, .24 * v, t + q * BEAT); }
+    t += 2 * BEAT; run('bigharp', tones('D', 38, 92), .22, .05, t + .1, .9); for (let k = 0; k < 22; k++) strike('marimba', [62, 66, 69, 74][k % 4], .06 + .008 * k, t + .1 + k * .06, .3 * Math.sin(k));
+    t += 1.6; bass('D', .62, t); [54, 57, 62, 66, 69, 74, 78, 81].forEach(m => strike('grand', m, .27, t)); [74, 81, 86].forEach(m => strike('vibes', m, .4, t)); strike('bigharp', 90, .26, t); strike('vibes', 90, .2, t + .5);
+  });
+}
+let show = 0;
+function lights() { // the vines run again, in the order they left, on the beat
+  clearInterval(show); if (calm) return; const t0 = performance.now(); let k = 0, last = -1;
+  show = setInterval(() => {
+    const t = (performance.now() - t0) / 1000 - 1.1, beatNo = Math.floor(t / (BEAT / 2)); if (!done || !opus() || t > CODA_LEN - 3) return clearInterval(show); if (t < 0 || beatNo === last) return; last = beatNo;
+    for (let j = 0; j < (beatNo > 32 ? 3 : beatNo > 16 ? 2 : 1); j++) { const c = b.cords[gone[k++ % gone.length]], dist = track(c).length - c.body.length; wisps.push({ c, t0: performance.now(), ms: 900, dist, life: 1500, f: 1.5, seed: k }); }
+    while (wisps.length > 12) wisps.shift(); if (beatNo % 2 === 0) glow = beatNo % 8 ? 3.1 : 3.8; go();
+  }, 30);
+}
 // A blocked vine is not a beat. The song holds where it is: one hushed, damped note from the chord already in the air.
-const hush = () => { const x = { chord: runs.length ? phrase().chord : C.D }; strike('harp', x.chord[3], .2, 0, 0, .07); strike('harp', x.chord[1], .13, .05, 0, .07); };
-const fanfare = () => { // the whole band: a harp roll, a piano chord, a marimba run off the top
-  lift(.4); [50, 62, 66, 69, 74, 78].forEach((n, i) => strike('harp', n, .36, .45 + i * .1)); [50, 66, 69, 74].forEach(n => strike('piano', n, .24, 1.1)); [74, 78, 81, 86].forEach((n, i) => strike('vibes', n, .34, 1.5 + i * .12, (i - 1.5) * .2));
+const hush = () => { if (opus()) return strike('bigharp', 62, .16, 0, 0, .07); const x = { chord: runs.length ? phrase().chord : C.D }; strike('harp', x.chord[3], .2, 0, 0, .07); strike('harp', x.chord[1], .13, .05, 0, .07); };
+const fanfare = () => { if (opus()) return coda(); lift(.5); perform(recap); };
+function recap() { // the start and the landing of each phrase, in the instrument that played it, over its chord
+  const all = verses().slice(-8), step = all.length > 5 ? .4 : .46, lit = runs.length <= b.par; let t = .5;
+  all.forEach((v, k) => {
+    const who = LEAD[v.c], last = k === all.length - 1, pick = [v.notes[0], v.notes[v.len >> 1], v.notes[v.len - 1]].slice(0, Math.min(3, v.len)), grow = .3 + .16 * k / all.length;
+    strike('piano', v.chord[0], grow * .8, t); [1, 2, 3].forEach((q, j) => strike('harp', v.chord[q], grow * .38, t + j * .035, (j - 1) * .3));
+    if (!last) pick.forEach((m, j) => { strike(who, m, grow, t + j * step / pick.length); if (who === 'vibes') strike('marimba', m, grow * .3, t + j * step / pick.length); });
+    t += last ? 0 : step;
+  });
+  const D = C.D; [74, 78, 81].forEach((m, j) => strike(['piano', 'harp', 'vibes'][j], m, .36, t + .02 + j * .11)); strike('piano', 62, .26, t); strike('vibes', 86, lit ? .36 : .2, t + .4);
+  if (lit) [62, 66, 69, 74, 78, 81, 86].forEach((m, j) => strike('harp', m, .2 + j * .02, t + .5 + j * .06, (j - 3) * .12)); // on the ring: the harp carries it up
+
 };
 // ----- play -----
 const blockers = c => c.deps.filter(k => left.has(k));
@@ -713,7 +801,7 @@ function finish() {
   store.ribbon7 ||= {}; if (s === rec[key]) store.ribbon7[daily ? 'd' + day : key] = runs.map(r => [r.c, r.n]); save();
   $('note').hidden = true; $('app').classList.add('over');
   $('next').hidden = daily; $('copy').hidden = !daily; $('hint').disabled = true; $('coach').textContent = '';
-  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('win').hidden = false; $('fit').hidden = true; fanfare();
+  $('win').style.setProperty('--last', 'var(--c' + curCol() + ')'); $('win').hidden = false; $('win').classList.toggle('late', opus()); if (opus()) lights(); $('fit').hidden = true; fanfare();
 }
 // ----- input -----
 function hit(e) {
@@ -762,12 +850,13 @@ $('hint').onclick = () => {
   draw();
 };
 $('restart').onclick = $('again').onclick = () => { delete store.play7?.[board()]; load(daily ? { day } : null); };
-$('next').onclick = () => { store.level++; save(); load(); };
+$('next').onclick = () => { store.level = store.level === OPUS ? store.back || 1 : store.level + 1; save(); load(); };
 $('day').onclick = () => { daily = !daily; load(); };
 $('lv').onclick = () => {
-  const n = Math.max(LEVELS, store.level + 20);
-  $('grid').innerHTML = Array.from({ length: n }, (_, k) => { const i = k + 1, s = store.best7[i]; return '<button' + (store.lit['l' + i] ? ' class="lit"' : '') + ' data-n="' + i + '" aria-pressed="' + (!daily && i === store.level) + '">' + i + '<small>' + (s ? (store.ribbon7?.[i] || [[3, 1]]).slice(0, 14).map(([c]) => '<i style="background:var(--c' + c + ')"></i>').join('') : '') + '</small></button>'; }).join('');
-  $('dlg').showModal(); $('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
+  const picks = [].concat(PICKED.level).join(' ').split(' '), here = store.level === OPUS ? store.back || 1 : store.level, n = Math.max(LEVELS, here + 20), goalOf = k => k < 2 ? 1 : +picks[k - 2]?.[0] || goal(k);
+  const cell = (k, name, par) => { const s = store.best7[k], won = store.lit['l' + k], half = store.play7?.['l' + k]; return '<button data-n="' + k + '" class="' + (won ? 'won' : s ? 'over' : half ? 'half' : '') + (k === OPUS ? ' opus' : '') + '" aria-pressed="' + (!daily && k === store.level) + '" aria-label="' + (k === OPUS ? 'Symphony' : 'Level ' + k) + (won ? ', on the ring' : s ? ', ' + (s - par) + ' over' : half ? ', in progress' : '') + '"><b>' + name + '</b>' + (s && !won ? '<small>+' + Math.max(1, s - par) + '</small>' : '') + '</button>'; };
+  $('grid').innerHTML = cell(OPUS, 'Symphony', 8) + Array.from({ length: n }, (_, k) => cell(k + 1, k + 1, goalOf(k + 1))).join('');
+  $('rings').textContent = Object.keys(store.lit).filter(k => k[0] === 'l').length; $('dlg').showModal(); $('dlg').focus({ preventScroll: true }); $('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
 };
 $('grid').onclick = e => { const x = e.target.closest('button'); if (!x) return; store.level = +x.dataset.n; daily = false; save(); $('dlg').close(); load(); };
 // ----- a few cards the first time each idea appears -----
